@@ -1,0 +1,95 @@
+/* Portfolio summary, plus a plain black-on-white print layout. */
+
+.portfolio {
+  display: grid;
+  gap: var(--gap);
+}
+.portfolio__note {
+  margin: 0;
+}
+.portfolio__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+  margin: 0;
+}
+.portfolio__stats div {
+  padding: 14px 16px;
+  border-radius: var(--r-tile);
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+}
+.portfolio__stats dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.portfolio__stats dd {
+  margin: 4px 0 0;
+  font-size: 1.5rem;
+  color: var(--text);
+}
+.portfolio__list {
+  margin: 10px 0 0;
+  padding-left: 1.1em;
+  display: grid;
+  gap: 8px;
+}
+.portfolio__list ul {
+  margin: 4px 0 0;
+  padding-left: 1.1em;
+  color: var(--muted);
+}
+.portfolio__list--inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+
+/* Exam dates in Settings. */
+.exam-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.exam-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+@media print {
+  body {
+    background: #fff;
+    color: #000;
+  }
+  body::before,
+  body::after,
+  .site-header,
+  .site-footer,
+  .skip-link,
+  .no-print {
+    display: none !important;
+  }
+  .portfolio .card,
+  .portfolio__stats div {
+    background: none;
+    border: 1px solid #999;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+  .portfolio .card::before,
+  .portfolio .card::after {
+    display: none;
+  }
+  .portfolio,
+  .portfolio .muted,
+  .portfolio .faint,
+  .portfolio__stats dt,
+  .portfolio__stats dd,
+  .portfolio__list ul {
+    color: #000;
+  }
+}

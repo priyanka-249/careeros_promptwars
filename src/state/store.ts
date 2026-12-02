@@ -2,6 +2,7 @@
 // private windows, blocked storage or corrupt data all fall back to a safe default.
 
 import type { AppState, Task, Week } from '../core/types';
+import { isISODate } from '../core/date';
 
 export const STORAGE_KEY = 'careeros:v1';
 export const DEMO_KEY = 'careeros:demo:v1';
@@ -31,6 +32,7 @@ export function defaultState(): AppState {
     quizLog: [],
     dailyLog: [],
     aiCache: {},
+    examDates: [],
     settings: { motion: 'system' },
   };
 }
@@ -96,6 +98,7 @@ export function parseState(raw: string | null): AppState {
       verified: isObj(v.verified) ? (v.verified as Record<string, string>) : {},
       quizLog: Array.isArray(v.quizLog) ? (v.quizLog as AppState['quizLog']).filter((a) => isObj(a) && typeof a.skillId === 'string') : [],
       dailyLog: Array.isArray(v.dailyLog) ? (v.dailyLog as AppState['dailyLog']).filter((d) => isObj(d) && typeof d.date === 'string') : [],
+      examDates: Array.isArray(v.examDates) ? v.examDates.filter((d): d is string => typeof d === 'string' && isISODate(d)) : [],
       settings: isObj(v.settings) && v.settings.motion === 'reduce' ? { motion: 'reduce' } : { motion: 'system' },
     };
   } catch {

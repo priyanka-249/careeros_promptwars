@@ -35,6 +35,7 @@ export function makeState(over: Partial<AppState> = {}): AppState {
     quizLog: [],
     dailyLog: [],
     aiCache: {},
+    examDates: [],
     settings: { motion: 'system' },
     ...over,
   };

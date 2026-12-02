@@ -13,6 +13,7 @@ const Opportunities = lazyRoute(() => import('./features/opportunities/Opportuni
 const Settings = lazyRoute(() => import('./features/settings/Settings'));
 const Practice = lazyRoute(() => import('./features/practice/Practice'));
 const QuizRunner = lazyRoute(() => import('./features/practice/QuizRunner'));
+const Portfolio = lazyRoute(() => import('./features/portfolio/Portfolio'));
 
 const TITLES: Record<string, string> = {
   '/': 'CareerOS: your weekly career companion',
@@ -22,6 +23,7 @@ const TITLES: Record<string, string> = {
   '/skills': 'Skill map · CareerOS',
   '/practice': 'Practice · CareerOS',
   '/opportunities': 'Opportunities · CareerOS',
+  '/portfolio': 'Portfolio · CareerOS',
   '/settings': 'Settings · CareerOS',
 };
 
@@ -59,6 +61,7 @@ function Header() {
               <NavLink to="/practice">Practice</NavLink>
               <NavLink to="/skills">Skills</NavLink>
               <NavLink to="/opportunities">Opportunities</NavLink>
+              <NavLink to="/portfolio">Portfolio</NavLink>
               <NavLink to="/settings">Settings</NavLink>
             </>
           ) : (
@@ -119,6 +122,7 @@ export default function App() {
             <Route path="/opportunities" element={<RequirePlan><Opportunities /></RequirePlan>} />
             <Route path="/practice" element={<RequirePlan><Practice /></RequirePlan>} />
             <Route path="/practice/:skillId" element={<RequirePlan><QuizRunner /></RequirePlan>} />
+            <Route path="/portfolio" element={<RequirePlan><Portfolio /></RequirePlan>} />
             <Route path="/settings" element={<Settings />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

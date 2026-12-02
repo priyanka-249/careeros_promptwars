@@ -84,4 +84,12 @@ describe('store', () => {
     const bad = state.weeks.map((w, i) => (i === 0 ? { ...w, exam: 'yes' } : w));
     expect(parseState(JSON.stringify({ ...state, weeks: bad }))).toEqual(defaultState());
   });
+
+  it('repairs exam dates: missing becomes empty, bad entries are dropped', () => {
+    const { examDates: _e, ...old } = demoState();
+    void _e;
+    expect(parseState(JSON.stringify(old)).examDates).toEqual([]);
+    const messy = { ...demoState(), examDates: ['2026-12-21', 'soon', 42] };
+    expect(parseState(JSON.stringify(messy)).examDates).toEqual(['2026-12-21']);
+  });
 });

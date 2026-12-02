@@ -4,6 +4,8 @@
 
 A 2nd-year B.Tech student answers a 2-minute quiz. CareerOS ranks 11 career roles for them, works out their skill gap, and plans each week: one skill to learn, one project step to build, and the deadline they can't miss, all sized to the hours they actually have. Every week they check in. Missed work comes back smaller instead of piling up, the load adjusts, and a weekly streak keeps them going. **Clear, tested rules decide what to do; Gemini explains why** in plain, personal language. The student accepts every plan change.
 
+> **Live app: https://careeros-promptwars.vercel.app** · try the demo student at [`/home?demo=1`](https://careeros-promptwars.vercel.app/home?demo=1). No sign-up; it works in incognito.
+
 Full design: [`docs/careeros-spec.md`](docs/careeros-spec.md) · seed data: [`docs/seed-content.md`](docs/seed-content.md)
 
 ## For reviewers
@@ -17,7 +19,7 @@ Full design: [`docs/careeros-spec.md`](docs/careeros-spec.md) · seed data: [`do
 | Code quality | Pure rules engine in [`src/core/`](src/core), strict TypeScript, ESLint (incl. `jsx-a11y`), CI on every push |
 | Security | [Security](#security) · [How Gemini is used, and kept safe](#how-gemini-is-used-and-kept-safe) |
 | Efficiency | [Efficiency](#efficiency) |
-| Testing | [Testing](#testing): 116 tests across 15 files, all passing |
+| Testing | [Testing](#testing): 125 tests across 17 files, all passing |
 | Accessibility | [Accessibility](#accessibility-target-wcag-21-aa) |
 
 ## Vertical and persona
@@ -96,6 +98,11 @@ Exams are when students fall behind and give up, so they can say so **before** t
 | Load | the load factor is left alone at check-in or lapse, since an exam week says nothing about normal pace |
 | After | the next week goes straight back to the usual hours: "Exams are over, so you're back to 7 h." |
 | Waiting work | everything else waits ("2 other tasks wait until after exams.") and comes back through the normal gap and project rules |
+| Exam calendar | students add exam dates once in Settings (`exams.ts`). When the week being planned contains one, check-in **pre-ticks** exam week and says why ("you have an exam on Mon 21 Dec"); the student can still untick it |
+
+### Portfolio (`portfolio.ts`)
+
+A printable summary built **only from recorded evidence**: quiz-verified skills (with the pass date), finished projects and done milestones, applications marked done, weeks checked in, best streak and tasks done. Self-rated skills are listed separately and labelled as such. Nothing is estimated or invented. "Print or save as PDF" uses the browser's print dialog with a black-on-white print stylesheet, so there's no PDF library.
 
 ### Adaptation at check-in (`checkin.ts → applyCheckIn`)
 
@@ -218,17 +225,21 @@ src/
     readiness.ts        readiness score and biggest lift
     quickplan.ts        "I have some free time" cards
     explain.ts          rule-based fallback explanations
+    exams.ts            exam calendar
+    portfolio.ts        evidence-only portfolio summary
     date.ts · lookup.ts · types.ts
   data/                 seed JSON (roles, skills, projects, opportunities,
                         onboarding-quiz, skill-questions) and the demo student
   state/                versioned localStorage store and React context
   api/                  fetch client for /api
   features/             one folder per screen or card (landing, onboarding, match,
-                        dashboard, coach, checkin, practice, skills, opportunities, settings)
+                        dashboard, coach, checkin, practice, portfolio, skills, opportunities, settings)
   three/                lazy-loaded 3D constellation and its pure layout model
   ui/                   shared components, icons and pointer/scroll effects
   styles/               index.css imports tokens → base → layout → components
                         → motion → pages/* → overrides, in cascade order
+api/index.js            Vercel serverless entry (same Express app, /api only)
+vercel.json             Vercel build, rewrites and security headers
 tests/
   core/                 one test file per rules module
   data/catalog.test.ts  seed data integrity
@@ -257,6 +268,8 @@ tests/
 - `express-rate-limit`: 20 requests/min per IP on `/api/*` (`trust proxy` set for Cloud Run).
 - Model output is rendered as **text only**. ESLint forbids `dangerouslySetInnerHTML`. Resource links come only from `src/data`, never from model output.
 - No accounts, no server-side storage, no logging of request bodies. Students can export or delete everything from Settings.
+- On Vercel, the same CSP and security headers are set in [`vercel.json`](vercel.json) for the static files, and `/api` runs the same Express app with helmet, rate limiting and zod. `.vercelignore` keeps `.env` out of uploads.
+- **Automated checks:** CI fails on any high or critical advisory in production dependencies (`npm audit --omit=dev`; currently 0). [CodeQL](.github/workflows/codeql.yml) scans the code on every push and weekly, and [Dependabot](.github/dependabot.yml) opens weekly update PRs for npm packages and GitHub Actions.
 
 ## Efficiency
 
@@ -286,14 +299,15 @@ npm run coverage    # coverage for src/core, src/state, server
 npm run typecheck && npm run lint
 ```
 
-Current status: **116 tests in 15 files pass**. Typecheck and lint are clean. Coverage over `src/core`, `src/state` and `server` is about 84% of statements, 89% of branches and 93% of functions.
+Current status: **125 tests in 17 files pass**. Typecheck and lint are clean. Coverage over `src/core`, `src/state` and `server` is about 84% of statements, 89% of branches and 93% of functions.
 
 - **Golden test:** the demo student on 2026-12-04 produces exactly the week-3 plan from the seed doc (NPTEL 1 h, JavaScript 3 h, notes-app milestone 2 3 h; Git skipped as it doesn't fit).
 - Scoring, gap ordering, opportunity eligibility/urgency (recurring never urgent), capacity never exceeded, carry once then shrink, lapsed weeks, swap, load-factor clamps, skill level-ups, project hand-off, freezes and streak resets, the 84-day heatmap, and a store that survives corrupt, old-version or blocked localStorage.
 - Quizzes: seeded shuffles keep every option and track the right answer, a pass at 4/5, the Comfortable cap, the 7-day cooldown, fails touching only the log, the daily question fixed per day, and the daily streak. Readiness: weights sum to 1 and the score equals its parts. Quick plan: never over the time, correct priority order. An older save without quiz fields loads intact.
 - Exam week: one task of at most 1 h, a closing deadline kept first, otherwise the first task sliced; the streak paused (no freeze spent, even unchecked); the load untouched at check-in and lapse; back to normal hours after. Role comparison: factor points add up to the score, and the strongest role per row is marked (none on a tie).
 - Server (supertest, Gemini injected as a fake): health 200, invalid body 400, oversized body 413, malformed JSON 400, Gemini failure → 200 with fallback and no key leak, timeout fallback, caching, rate limiting.
-- GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs typecheck, lint, test and build on every push.
+- Exam calendar: valid, unique, future dates only (max 10); the first exam inside a week is found, and dates outside it are ignored. Portfolio: null without a profile, verified and self-rated skills kept apart, only real project progress, only applications marked done. Old saves without exam dates load with an empty list.
+- GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs a production dependency audit, typecheck, lint, test and build on every push.
 
 ## Run locally
 
@@ -305,7 +319,20 @@ npm run dev               # Vite on :5173, API on :8080 (proxied)
 
 Production build: `npm run build && npm start` → http://localhost:8080. Without a key the app runs fully, with rule-based text instead of Gemini.
 
-## Deploy (Cloud Run)
+## Deploy (Vercel, live)
+
+The live app runs on Vercel: the built client is served from the CDN and `/api/*` runs [`api/index.js`](api/index.js) as a serverless function.
+
+```bash
+vercel link --project careeros-promptwars
+vercel env add GEMINI_API_KEY production   # paste the key when prompted; never commit it
+vercel deploy --prod
+curl https://careeros-promptwars.vercel.app/api/health   # → {"ok":true}
+```
+
+Without `GEMINI_API_KEY` the app still works fully, with rule-based text.
+
+## Deploy (Cloud Run, alternative)
 
 ```bash
 # one-time: store the key in Secret Manager (paste it when prompted, don't echo it)
@@ -328,8 +355,9 @@ The Cloud Run service account needs the *Secret Manager Secret Accessor* role on
 2. This week: **NPTEL enrolment (1 h)**, which closes in 6 days; **Learn JavaScript (3 h)**, her biggest ready gap; and **notes-app "Add/edit/delete notes" (3 h)**. Git didn't fit in 7 h. Click **why?** on any task.
 3. Click **Simulate next week**. Today jumps 7 days and the check-in opens. Mark NPTEL and JavaScript **Done** and the build **Missed**.
 4. See next week: the streak goes **2 → 3**, the missed build carries over (and would be halved if missed again), JavaScript reaching level 2 unlocks **React**, and every change is explained. Tick **Exams next week** to see the plan shrink to one 1 h task with the streak paused, then untick it. Swap a task if you like, then **Accept**. The JavaScript node brightens in the constellation and a new coach note appears.
-5. Open **Practice** and take the JavaScript quiz: a pass verifies it and unlocks React and TypeScript in the Skills map. Answer the question of the day, and try "I have some free time" with 30 minutes.
-6. Open **Change goal** to see the **side-by-side** table of her top 3 roles. Visit **Opportunities** (eligible / stretch, filtered by year and branch, with countdowns) and **Skills** (the text version of the constellation).
+5. Click **Simulate next week** again: Ananya has an exam on Mon 21 Dec (see **Settings → Exam dates**), so the check-in pre-ticks **Exams next week**. Open **Portfolio** to see her evidence-only summary, and try **Print or save as PDF**.
+6. Open **Practice** and take the JavaScript quiz: a pass verifies it and unlocks React and TypeScript in the Skills map. Answer the question of the day, and try "I have some free time" with 30 minutes.
+7. Open **Change goal** to see the **side-by-side** table of her top 3 roles. Visit **Opportunities** (eligible / stretch, filtered by year and branch, with countdowns) and **Skills** (the text version of the constellation).
 
 ## Assumptions
 
@@ -338,4 +366,5 @@ The Cloud Run service account needs the *Secret Manager Secret Accessor* role on
 - Skill levels are **self-reported**.
 - A finished learn task raises that skill by **one level**, and a finished (or shrunk) build task completes its milestone. Both are simplifications.
 - The cadence is **weekly**. A week can be checked in early; the next week starts on the check-in day.
+- The live app is on **Vercel** rather than Cloud Run (named in the spec): same Express app and headers, simpler to host. The Dockerfile and Cloud Run steps still work.
 - The Docker image uses Node 22 LTS, because Node 20 (named in the spec) reached end-of-life in April 2026.

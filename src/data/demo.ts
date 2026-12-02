@@ -68,6 +68,8 @@ export function demoState(): AppState {
       { date: '2026-12-03', correct: true },
     ],
     aiCache: {},
+    // An exam two weeks out: the second simulated check-in suggests an exam week.
+    examDates: ['2026-12-21'],
     settings: { motion: 'system' },
   };
 }

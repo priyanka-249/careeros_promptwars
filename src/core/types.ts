@@ -160,5 +160,7 @@ export interface AppState {
   dailyLog: DailyAnswer[];
   /** Gemini text cached per item, so each explanation is generated once. */
   aiCache: Record<string, string>;
+  /** Upcoming exam dates (ISO), so check-in can suggest an exam week. */
+  examDates: string[];
   settings: { motion: MotionPref };
 }

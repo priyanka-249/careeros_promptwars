@@ -4,6 +4,8 @@ import { catalog } from '../../data';
 import { buildWeek, EXAM_HOURS, swapTask, weekCompletion, type WeekProposal } from '../../core/planner';
 import { acceptWeek, applyCheckIn } from '../../core/checkin';
 import { streakInfo } from '../../core/streaks';
+import { examInWeek } from '../../core/exams';
+import { formatShort } from '../../core/date';
 import type { AppState, TaskStatus, Week } from '../../core/types';
 import { Check, Flame, ShuffleSimple, X } from '../../ui/icons';
 import { CountUp } from '../../ui/effects';
@@ -42,6 +44,10 @@ export function CheckIn({ open, onClose, onAccepted }: Props) {
 
   const weekRef = useRef(week);
   weekRef.current = week;
+  // An exam from the calendar in the week being planned (it starts today) pre-ticks exam week.
+  const examDate = examInWeek(state.examDates, today);
+  const examRef = useRef(examDate);
+  examRef.current = examDate;
 
   // Open/close the native dialog and reset the flow each time it opens.
   useEffect(() => {
@@ -55,7 +61,7 @@ export function CheckIn({ open, onClose, onAccepted }: Props) {
       setClosed(null);
       setProposal(null);
       setSwapped(new Set());
-      setExam(false);
+      setExam(examRef.current !== null);
       d.showModal();
     } else if (!open && d.open) {
       d.close();
@@ -206,6 +212,7 @@ export function CheckIn({ open, onClose, onAccepted }: Props) {
               <span>
                 Exams next week
                 <span id="exam-hint" className="exam-toggle__hint">
+                  {examDate && <>Ticked for you: you have an exam on {formatShort(examDate)}. </>}
                   Plan just one {EXAM_HOURS} h task. Your streak is paused, not broken, and your usual load comes back after.
                 </span>
               </span>

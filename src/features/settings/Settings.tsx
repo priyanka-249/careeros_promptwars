@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useApp } from '../../state/AppContext';
 import type { MotionPref } from '../../core/types';
+import { MAX_EXAM_DATES, normalizeExamDates } from '../../core/exams';
+import { formatShort, isISODate } from '../../core/date';
 
 export default function Settings() {
-  const { state, update, demo, resetAll, exitDemo } = useApp();
+  const { state, update, demo, resetAll, exitDemo, today } = useApp();
+  const [examInput, setExamInput] = useState('');
+  const exams = normalizeExamDates(state.examDates, today);
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState('');
@@ -26,6 +30,22 @@ export default function Settings() {
     a.remove();
     URL.revokeObjectURL(url);
     setMessage('Your data was downloaded as a JSON file.');
+  }
+
+  function addExam(e: FormEvent) {
+    e.preventDefault();
+    if (!isISODate(examInput) || examInput < today) {
+      setMessage('Pick a date from today onwards.');
+      return;
+    }
+    update((s) => ({ ...s, examDates: normalizeExamDates([...s.examDates, examInput], today) }));
+    setMessage(`Exam on ${formatShort(examInput)} added.`);
+    setExamInput('');
+  }
+
+  function removeExam(date: string) {
+    update((s) => ({ ...s, examDates: s.examDates.filter((d) => d !== date) }));
+    setMessage(`Exam on ${formatShort(date)} removed.`);
   }
 
   function reset() {
@@ -59,6 +79,38 @@ export default function Settings() {
             <option value="system">Follow my device</option>
             <option value="reduce">Reduce motion</option>
           </select>
+        </section>
+
+        <section className="card" aria-labelledby="exams-title">
+          <h2 id="exams-title">Exam dates</h2>
+          <p className="muted">
+            Add your exams once. When a week with an exam comes up, check-in suggests an exam week: one small task, and your streak is paused.
+          </p>
+          <form className="exam-form" onSubmit={addExam}>
+            <label htmlFor="exam-date" className="field-label">
+              Exam date
+            </label>
+            <div className="btn-row">
+              <input id="exam-date" type="date" className="select" min={today} value={examInput} onChange={(e) => setExamInput(e.target.value)} />
+              <button type="submit" className="btn" disabled={!examInput || exams.length >= MAX_EXAM_DATES}>
+                Add exam
+              </button>
+            </div>
+          </form>
+          {exams.length > 0 ? (
+            <ul className="exam-list">
+              {exams.map((d) => (
+                <li key={d}>
+                  <span className="mono">{formatShort(d)}</span>
+                  <button type="button" className="btn btn--ghost btn--small" onClick={() => removeExam(d)}>
+                    Remove<span className="visually-hidden"> exam on {formatShort(d)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="faint">No upcoming exams added.</p>
+          )}
         </section>
 
         <section className="card" aria-labelledby="export-title">
