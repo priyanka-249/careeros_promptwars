@@ -106,6 +106,8 @@ export interface Week {
   completion: number; // 0–1, hours-weighted
   capacity: number; // hours available when the week was planned
   changes?: string[]; // what changed from last week, shown to the student and the coach
+  /** An exam week: one small task, the streak is paused and the load is left alone. */
+  exam?: boolean;
 }
 
 export interface Catalog {

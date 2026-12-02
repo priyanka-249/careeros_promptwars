@@ -17,7 +17,7 @@ Full design: [`docs/careeros-spec.md`](docs/careeros-spec.md) · seed data: [`do
 | Code quality | Pure rules engine in [`src/core/`](src/core), strict TypeScript, ESLint (incl. `jsx-a11y`), CI on every push |
 | Security | [Security](#security) · [How Gemini is used, and kept safe](#how-gemini-is-used-and-kept-safe) |
 | Efficiency | [Efficiency](#efficiency) |
-| Testing | [Testing](#testing): 104 tests across 14 files, all passing |
+| Testing | [Testing](#testing): 116 tests across 15 files, all passing |
 | Accessibility | [Accessibility](#accessibility-target-wcag-21-aa) |
 
 ## Vertical and persona
@@ -48,6 +48,8 @@ score = 0.45 · interestFit   cosine similarity of the quiz interest vector and 
 ```
 
 The top 3 are shown on a 0–100 scale, each with its two biggest contributing factors as plain reasons. Exact ties go to the bigger head start, since a quicker win wins.
+
+A **side-by-side table** (`factorBreakdown`) then shows how many points each factor gives each of the 3 roles (for example Interests 38/45), with the strongest role in each row highlighted, so the student can see exactly why one role beat another.
 
 ### Skill gap (`gap.ts`)
 
@@ -82,6 +84,18 @@ The top 3 are shown on a 0–100 scale, each with its two biggest contributing f
 At most one task per skill and per opportunity each week, and an opportunity already applied to is never planned again. Every task carries a deterministic `reason`. `buildWeek` returns a **proposal** plus a `changes` list ("You finished 2 of 3 tasks (57%), so the load stays at 7 h"). Nothing is saved until the student accepts. They can also **swap** any task for the next candidate that fits.
 
 The active project is the one whose skills overlap most with the top 5 gap skills (difficulty ≤ 2 for years 1–2). When it's finished, the next one is picked the same way.
+
+### Exam week (`buildWeek(…, { exam: true })`)
+
+Exams are when students fall behind and give up, so they can say so **before** the week starts (a checkbox at check-in) instead of failing it:
+
+| Rule | Detail |
+|---|---|
+| Plan | build the normal week, then keep **one** task: a one-off deadline closing within 7 days if there is one (it can't wait), otherwise the first task. Cut it to a **1 h slice** if it's longer |
+| Streak | the exam week is **paused**: it neither counts towards the streak nor spends a freeze, even if it's never checked in |
+| Load | the load factor is left alone at check-in or lapse, since an exam week says nothing about normal pace |
+| After | the next week goes straight back to the usual hours: "Exams are over, so you're back to 7 h." |
+| Waiting work | everything else waits ("2 other tasks wait until after exams.") and comes back through the normal gap and project rules |
 
 ### Adaptation at check-in (`checkin.ts → applyCheckIn`)
 
@@ -144,22 +158,43 @@ Pick 15, 30, 60 or 120 minutes. Cards are added greedily in this order and never
 
 ## How it works
 
-```
-Browser (React 18 + TS)                         Cloud Run container (Node)
-┌──────────────────────────────────┐          ┌───────────────────────────────┐
-│ UI: onboarding, match, bento      │          │ Express 5                      │
-│     dashboard, check-in, 3D       │  fetch   │  GET  /*            static app │
-│ core/  pure rules engine          │ ───────► │  POST /api/explain             │
-│   scoring · gap · planner ·       │          │  POST /api/coach               │
-│   opportunities · streaks · date  │ ◄─────── │  GET  /api/health              │
-│ state/ versioned localStorage     │   JSON   │  helmet CSP · rate limit · zod │
-│ three/ lazy-loaded constellation  │          │  Gemini SDK (key in env only)  │
-└──────────────────────────────────┘          └───────────────────────────────┘
+```mermaid
+flowchart LR
+  subgraph Browser["Browser: React 18 + TypeScript"]
+    UI["UI: onboarding, match, dashboard,<br/>check-in, practice, 3D constellation"]
+    Core["core/: pure rules engine<br/>scoring, gap, planner, check-in,<br/>streaks, quiz, readiness"]
+    Store[("state/: versioned<br/>localStorage")]
+    UI --> Core
+    UI <--> Store
+  end
+  subgraph Run["Cloud Run container: Node 22 + Express 5"]
+    Static["GET /*<br/>static app"]
+    Guard["helmet CSP, rate limit,<br/>10 kB body cap, zod"]
+    AI["POST /api/explain<br/>POST /api/coach"]
+    Cache[("LRU cache")]
+    Guard --> AI
+    AI <--> Cache
+  end
+  Gemini["Gemini API<br/>key in Secret Manager"]
+  UI -- "page load" --> Static
+  UI -- "derived facts only, JSON" --> Guard
+  AI -- "8 s timeout" --> Gemini
+  AI -. "on failure: rule-based text" .-> UI
 ```
 
 - **Decisions run in the browser**, in microseconds, with no network needed.
 - **The server does two things:** it serves the built app and proxies Gemini, so the API key never reaches the browser.
 - **If Gemini fails or there's no key, the app still works:** every AI text has a deterministic fallback built from the rule reasons, and the UI labels it as rule-based.
+
+### API
+
+| Method | Endpoint | Body | Response |
+|---|---|---|---|
+| `GET` | `/api/health` | none | `{ "ok": true }` |
+| `POST` | `/api/explain` | `{ kind: "role" | "task" | "opportunity", profileSummary, item: { id, title }, reasons[] }` | `{ text, source: "ai" | "fallback" }` |
+| `POST` | `/api/coach` | `{ name?, week, completion, streak, changes[], upcoming[] }` | `{ text, source: "ai" | "fallback" }` |
+
+Errors are generic on purpose: **400** `Invalid request` (schema or JSON), **413** `Request too large` (over 10 kB), **429** `Too many requests` (over 20 per minute per IP), **404** for unknown `/api` paths. Every other path serves the app.
 
 ### Project structure
 
@@ -173,10 +208,10 @@ server/
   lib/prompts.ts        system prompts and fallbacks
 src/
   core/                 pure rules engine (no React, DOM, network or clock)
-    scoring.ts          role match
+    scoring.ts          role match and side-by-side breakdown
     gap.ts              skill gap and learning order
     opportunities.ts    eligibility, urgency, days left
-    planner.ts          weekly plan proposal and swaps
+    planner.ts          weekly plan proposal, swaps and exam weeks
     checkin.ts          accept, tick, check in, adapt, lapse
     streaks.ts          weekly streak, freezes, heatmap
     quiz.ts             skill quizzes and the daily question
@@ -251,11 +286,12 @@ npm run coverage    # coverage for src/core, src/state, server
 npm run typecheck && npm run lint
 ```
 
-Current status: **104 tests in 14 files pass**. Typecheck and lint are clean. Coverage over `src/core`, `src/state` and `server` is about 83% of statements, 88% of branches and 93% of functions.
+Current status: **116 tests in 15 files pass**. Typecheck and lint are clean. Coverage over `src/core`, `src/state` and `server` is about 84% of statements, 89% of branches and 93% of functions.
 
 - **Golden test:** the demo student on 2026-12-04 produces exactly the week-3 plan from the seed doc (NPTEL 1 h, JavaScript 3 h, notes-app milestone 2 3 h; Git skipped as it doesn't fit).
 - Scoring, gap ordering, opportunity eligibility/urgency (recurring never urgent), capacity never exceeded, carry once then shrink, lapsed weeks, swap, load-factor clamps, skill level-ups, project hand-off, freezes and streak resets, the 84-day heatmap, and a store that survives corrupt, old-version or blocked localStorage.
 - Quizzes: seeded shuffles keep every option and track the right answer, a pass at 4/5, the Comfortable cap, the 7-day cooldown, fails touching only the log, the daily question fixed per day, and the daily streak. Readiness: weights sum to 1 and the score equals its parts. Quick plan: never over the time, correct priority order. An older save without quiz fields loads intact.
+- Exam week: one task of at most 1 h, a closing deadline kept first, otherwise the first task sliced; the streak paused (no freeze spent, even unchecked); the load untouched at check-in and lapse; back to normal hours after. Role comparison: factor points add up to the score, and the strongest role per row is marked (none on a tie).
 - Server (supertest, Gemini injected as a fake): health 200, invalid body 400, oversized body 413, malformed JSON 400, Gemini failure → 200 with fallback and no key leak, timeout fallback, caching, rate limiting.
 - GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs typecheck, lint, test and build on every push.
 
@@ -291,9 +327,9 @@ The Cloud Run service account needs the *Secret Manager Secret Accessor* role on
 1. Open **`/home?demo=1`**. This loads Ananya (2nd-year CSE, 6 h/week, aiming for Frontend Developer) with two weeks of history, and fixes today at **Fri 4 Dec 2026**. Demo data is stored under its own key and never overwrites a real student's data.
 2. This week: **NPTEL enrolment (1 h)**, which closes in 6 days; **Learn JavaScript (3 h)**, her biggest ready gap; and **notes-app "Add/edit/delete notes" (3 h)**. Git didn't fit in 7 h. Click **why?** on any task.
 3. Click **Simulate next week**. Today jumps 7 days and the check-in opens. Mark NPTEL and JavaScript **Done** and the build **Missed**.
-4. See next week: the streak goes **2 → 3**, the missed build carries over (and would be halved if missed again), JavaScript reaching level 2 unlocks **React**, and every change is explained. Swap a task if you like, then **Accept**. The JavaScript node brightens in the constellation and a new coach note appears.
+4. See next week: the streak goes **2 → 3**, the missed build carries over (and would be halved if missed again), JavaScript reaching level 2 unlocks **React**, and every change is explained. Tick **Exams next week** to see the plan shrink to one 1 h task with the streak paused, then untick it. Swap a task if you like, then **Accept**. The JavaScript node brightens in the constellation and a new coach note appears.
 5. Open **Practice** and take the JavaScript quiz: a pass verifies it and unlocks React and TypeScript in the Skills map. Answer the question of the day, and try "I have some free time" with 30 minutes.
-6. Visit **Opportunities** (eligible / stretch, filtered by year and branch, with countdowns) and **Skills** (the text version of the constellation).
+6. Open **Change goal** to see the **side-by-side** table of her top 3 roles. Visit **Opportunities** (eligible / stretch, filtered by year and branch, with countdowns) and **Skills** (the text version of the constellation).
 
 ## Assumptions
 

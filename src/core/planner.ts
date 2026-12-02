@@ -11,6 +11,13 @@ const MAX_LEARN_HOURS = 3;
 const APPLY_HOURS = 1;
 const LOAD_MIN = 0.5;
 const LOAD_MAX = 1.2;
+/** An exam week plans a single task of at most this many hours. */
+export const EXAM_HOURS = 1;
+
+export interface PlanOptions {
+  /** Plan a light exam week: one small task, streak paused, load unchanged. */
+  exam?: boolean;
+}
 
 export interface WeekProposal {
   week: Week;
@@ -195,7 +202,7 @@ function effectiveStatus(week: Week, t: Task): TaskStatus {
 
 // ─── buildWeek ─────────────────────────────────────────────────────────────
 
-export function buildWeek(state: AppState, catalog: Catalog, today: string): WeekProposal {
+export function buildWeek(state: AppState, catalog: Catalog, today: string, options: PlanOptions = {}): WeekProposal {
   const prev = state.weeks[state.weeks.length - 1];
   const index = prev ? prev.index + 1 : 1;
   const ctx = makeCtx(state, catalog, today, index);
@@ -220,6 +227,8 @@ export function buildWeek(state: AppState, catalog: Catalog, today: string): Wee
   // How last week went, and what that did to the load.
   if (!prev) {
     changes.push(`Your first week: ${hoursLabel(capacity)}, mixing learning and building.`);
+  } else if (prev.exam) {
+    changes.push(`Exams are over, so you're back to ${hoursLabel(capacity)}.`);
   } else if (prev.checkedIn) {
     const done = prev.tasks.filter((t) => t.status === 'done').length;
     const load =
@@ -253,11 +262,13 @@ export function buildWeek(state: AppState, catalog: Catalog, today: string): Wee
   }
 
   // 3.i Urgent apply: one-off deadlines within 7 days only.
+  let urgentTask: Task | null = null;
   const urgent = ctx.ranked.find((r) => r.urgency === 'closing-soon' && !usedOpps.has(r.opp.id) && !ctx.applied.has(r.opp.id));
   if (urgent) {
     const t = applyTask(ctx, urgent);
     if (fits(t)) {
       add(t);
+      urgentTask = t;
       changes.push(`${urgent.opp.title} closes in ${plural(urgent.daysLeft, 'day')}, so it goes first.`);
     }
   }
@@ -297,7 +308,31 @@ export function buildWeek(state: AppState, catalog: Catalog, today: string): Wee
     }
   }
 
+  if (options.exam) return examWeek(index, today, urgentTask ?? tasks[0] ?? null, tasks.length);
+
   const week: Week = { index, start: today, tasks, checkedIn: false, completion: 0, capacity };
+  return { week, changes };
+}
+
+/**
+ * Exam week: keep only the most important task of the normal plan (a deadline
+ * that can't wait, otherwise the first task) and cut it to a small slice.
+ */
+function examWeek(index: number, today: string, keep: Task | null, planned: number): WeekProposal {
+  const tasks: Task[] = [];
+  if (keep) {
+    tasks.push(
+      keep.hours <= EXAM_HOURS
+        ? keep
+        : { ...keep, hours: EXAM_HOURS, title: `${keep.title} (exam-week slice)`, reason: 'A small slice, so exams come first' },
+    );
+  }
+  const changes = [
+    `Exam week: just ${hoursLabel(EXAM_HOURS)} planned, so you can focus on exams. Your streak is paused, not broken.`,
+  ];
+  const waiting = planned - tasks.length;
+  if (waiting > 0) changes.push(`${plural(waiting, 'other task')} wait${waiting === 1 ? 's' : ''} until after exams.`);
+  const week: Week = { index, start: today, tasks, checkedIn: false, completion: 0, capacity: EXAM_HOURS, exam: true };
   return { week, changes };
 }
 

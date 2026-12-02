@@ -87,3 +87,50 @@
   font-family: var(--font-mono);
   fill: var(--text);
 }
+
+/* Side-by-side comparison of the top roles. Fixed layout keeps it inside a phone screen. */
+.compare {
+  margin-top: var(--gap);
+}
+.compare__table {
+  width: 100%;
+  margin-top: 14px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.95rem;
+}
+.compare__table th,
+.compare__table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  /* Wrap between words; split a word only if it can't fit on its own line. */
+  overflow-wrap: break-word;
+}
+.compare__table th:first-child {
+  width: 30%;
+  text-align: left;
+  font-weight: 500;
+}
+.compare__table thead th {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 0.8rem;
+  vertical-align: bottom;
+}
+.compare__table td.is-best {
+  color: var(--ember-hi);
+  font-weight: 600;
+}
+.compare__table tfoot th,
+.compare__table tfoot td {
+  border-bottom: 0;
+  color: var(--text);
+  font-weight: 600;
+}
+@media (max-width: 480px) {
+  .compare__table th,
+  .compare__table td {
+    padding: 10px 4px;
+  }
+}

@@ -83,6 +83,7 @@ export function WeekCard({ week, className = '' }: { week: Week; className?: str
       <div className="card__head">
         <h2 id="week-title" className="card-title">
           This week
+          {week.exam && <span className="chip chip--ember">Exam week</span>}
         </h2>
         <span className="week-meter" aria-label={`${doneHours} of ${planned} hours done`}>
           <span className="mono">{doneHours}</span>

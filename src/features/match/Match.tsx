@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { useApp } from '../../state/AppContext';
 import { catalog } from '../../data';
 import { skillName } from '../../core/lookup';
-import { scoreRoles, type RankedRole } from '../../core/scoring';
+import { factorBreakdown, scoreRoles, type RankedRole } from '../../core/scoring';
 import { buildWeek, pickProject } from '../../core/planner';
 import { acceptWeek } from '../../core/checkin';
 import { explainRequest, profileSummary } from '../../core/explain';
@@ -80,6 +80,64 @@ function RoleCard({ ranked, profile, top, onChoose, current }: { ranked: RankedR
   );
 }
 
+/** "Frontend Developer" → "Frontend": the field, without the job word. */
+function shortTitle(title: string): string {
+  return title.replace(/ (Developer|Engineer|Analyst|Designer|Specialist)$/, '');
+}
+
+/** The top matches side by side: how many points each factor gives each role. */
+function CompareTable({ ranked }: { ranked: RankedRole[] }) {
+  const rows = factorBreakdown(ranked);
+  return (
+    <section className="card compare" aria-labelledby="compare-title">
+      <h2 id="compare-title" className="card-title">
+        Side by side
+      </h2>
+      <p className="muted">Points each part of your profile gives each role. The strongest in each row is highlighted.</p>
+      <table className="compare__table">
+        <caption className="visually-hidden">Score breakdown of your top {ranked.length} roles</caption>
+        <thead>
+          <tr>
+            <th scope="col">Factor</th>
+            {ranked.map((r) => (
+              <th key={r.role.id} scope="col">
+                {/* Short name on screen so three columns fit a phone; the full title for screen readers. */}
+                <span aria-hidden="true">{shortTitle(r.role.title)}</span>
+                <span className="visually-hidden">{r.role.title}</span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.key}>
+              <th scope="row">
+                {row.label} <span className="faint mono">/{Math.round(row.weight * 100)}</span>
+              </th>
+              {row.points.map((p, i) => (
+                <td key={ranked[i]?.role.id} className={row.best === i ? 'is-best' : undefined}>
+                  <span className="mono">{p}</span>
+                  {row.best === i && <span className="visually-hidden"> (strongest)</span>}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Match score</th>
+            {ranked.map((r) => (
+              <td key={r.role.id}>
+                <span className="mono">{r.score}</span>
+              </td>
+            ))}
+          </tr>
+        </tfoot>
+      </table>
+    </section>
+  );
+}
+
 export default function Match() {
   const { state, update, today } = useApp();
   const navigate = useNavigate();
@@ -122,6 +180,7 @@ export default function Match() {
           <RoleCard key={r.role.id} ranked={r} profile={profile} top={i === 0} current={state.targetRoleId === r.role.id} onChoose={() => choose(r.role.id)} />
         ))}
       </div>
+      {ranked.length > 1 && <CompareTable ranked={ranked} />}
     </div>
   );
 }

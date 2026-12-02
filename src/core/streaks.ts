@@ -65,6 +65,8 @@ export function streakInfo(weeks: Week[], completionLog: string[], today: string
 
   for (const week of finishedWeeks(weeks)) {
     freezeUsedLastWeek = false;
+    // An exam week is paused: it neither counts towards the streak nor breaks it.
+    if (week.exam) continue;
     if (qualifies(week)) {
       current += 1;
       qualifying += 1;

@@ -81,7 +81,8 @@ export function applyCheckIn(
     activeProjectId,
     nextMilestone,
     finishedProjects,
-    loadFactor: nextLoadFactor(state.loadFactor, completion),
+    // An exam week says nothing about the student's normal pace, so the load stays.
+    loadFactor: week.exam ? state.loadFactor : nextLoadFactor(state.loadFactor, completion),
     weeks,
     completionLog: log,
   };
@@ -107,7 +108,7 @@ export function closeLapsedWeek(state: AppState, today: string): { state: AppSta
   const weeks = [...state.weeks.slice(0, -1), closed];
   return {
     lapsed: true,
-    state: { ...state, weeks, loadFactor: nextLoadFactor(state.loadFactor, completion) },
+    state: { ...state, weeks, loadFactor: week.exam ? state.loadFactor : nextLoadFactor(state.loadFactor, completion) },
   };
 }
 

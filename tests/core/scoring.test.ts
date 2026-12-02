@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { catalog } from '../../src/data';
 import { demoState } from '../../src/data/demo';
-import { cosine, rankAllRoles, scoreRoles } from '../../src/core/scoring';
+import { cosine, factorBreakdown, rankAllRoles, scoreRoles, type RankedRole } from '../../src/core/scoring';
 import type { Role } from '../../src/core/types';
 import { makeProfile } from '../helpers';
 
@@ -70,5 +70,33 @@ describe('scoreRoles', () => {
     expect(top).toHaveLength(3);
     for (const r of top) expect(Number.isFinite(r.score)).toBe(true);
     expect(cosine(makeProfile().interests, roles[0]!.interests)).toBe(0);
+  });
+});
+
+describe('factorBreakdown', () => {
+  it('splits each top role score into its four weighted factors', () => {
+    const top = scoreRoles(demoState().profile!, roles);
+    const rows = factorBreakdown(top);
+    expect(rows.map((r) => r.key)).toEqual(['interestFit', 'headStart', 'branchFit', 'valuesFit']);
+    expect(rows.reduce((n, r) => n + r.weight, 0)).toBeCloseTo(1);
+    top.forEach((r, i) => {
+      const total = rows.reduce((n, row) => n + row.points[i]!, 0);
+      // Each factor is rounded on its own, so the parts can be off by a point or two.
+      expect(Math.abs(total - r.score)).toBeLessThanOrEqual(2);
+    });
+    for (const row of rows) for (const p of row.points) expect(p).toBeLessThanOrEqual(Math.round(row.weight * 100));
+  });
+
+  it('marks the strongest role on each factor, and none on a tie', () => {
+    const role = roles[0]!;
+    const make = (interestFit: number): RankedRole => ({
+      role,
+      score: 0,
+      reasons: [],
+      factors: { interestFit, headStart: 0.5, branchFit: 0.5, valuesFit: 0.5 },
+    });
+    const rows = factorBreakdown([make(0.2), make(0.9), make(0.4)]);
+    expect(rows[0]?.best).toBe(1);
+    expect(rows[1]?.best).toBeNull();
   });
 });

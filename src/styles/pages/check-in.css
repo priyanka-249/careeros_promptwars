@@ -179,3 +179,15 @@
     transform: rotate(var(--a)) translateY(calc(-1 * var(--r, 70px))) scale(0.3);
   }
 }
+
+/* Exam week: a check-in option that re-plans next week as one small task. */
+.exam-toggle {
+  margin-bottom: 4px;
+}
+.exam-toggle__hint {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 400;
+}

@@ -59,7 +59,8 @@ function isWeek(v: unknown): v is Week {
     v.tasks.every(isTask) &&
     typeof v.checkedIn === 'boolean' &&
     typeof v.completion === 'number' &&
-    typeof v.capacity === 'number'
+    typeof v.capacity === 'number' &&
+    (v.exam === undefined || typeof v.exam === 'boolean')
   );
 }
 

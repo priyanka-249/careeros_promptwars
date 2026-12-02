@@ -125,6 +125,34 @@ export function rankAllRoles(profile: Profile, roles: Role[]): RankedRole[] {
     .map((x) => x.ranked);
 }
 
+const FACTORS: { key: keyof RoleFactors; label: string; weight: number }[] = [
+  { key: 'interestFit', label: 'Interests', weight: WEIGHTS.interest },
+  { key: 'headStart', label: 'Head start', weight: WEIGHTS.headStart },
+  { key: 'branchFit', label: 'Branch fit', weight: WEIGHTS.branch },
+  { key: 'valuesFit', label: 'Values', weight: WEIGHTS.values },
+];
+
+export interface FactorRow {
+  key: keyof RoleFactors;
+  label: string;
+  /** Share of the score this factor can earn (0–1). */
+  weight: number;
+  /** Points each role earns on this factor, out of weight × 100. */
+  points: number[];
+  /** Index of the role that earns the most on this factor, or null on a tie. */
+  best: number | null;
+}
+
+/** Each factor's contribution to every role's score, for a side-by-side comparison. */
+export function factorBreakdown(ranked: RankedRole[]): FactorRow[] {
+  return FACTORS.map(({ key, label, weight }) => {
+    const points = ranked.map((r) => Math.round(weight * r.factors[key] * 100));
+    const max = Math.max(...points);
+    const leaders = points.filter((p) => p === max).length;
+    return { key, label, weight, points, best: leaders === 1 ? points.indexOf(max) : null };
+  });
+}
+
 /** Top 3 role matches. */
 export function scoreRoles(profile: Profile, roles: Role[]): RankedRole[] {
   return rankAllRoles(profile, roles).slice(0, 3);

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../state/AppContext';
 import { catalog } from '../../data';
-import { buildWeek, swapTask, weekCompletion, type WeekProposal } from '../../core/planner';
+import { buildWeek, EXAM_HOURS, swapTask, weekCompletion, type WeekProposal } from '../../core/planner';
 import { acceptWeek, applyCheckIn } from '../../core/checkin';
 import { streakInfo } from '../../core/streaks';
 import type { AppState, TaskStatus, Week } from '../../core/types';
@@ -38,6 +38,7 @@ export function CheckIn({ open, onClose, onAccepted }: Props) {
   const [closed, setClosed] = useState<AppState | null>(null);
   const [proposal, setProposal] = useState<WeekProposal | null>(null);
   const [swapped, setSwapped] = useState<Set<string>>(new Set());
+  const [exam, setExam] = useState(false);
 
   const weekRef = useRef(week);
   weekRef.current = week;
@@ -54,6 +55,7 @@ export function CheckIn({ open, onClose, onAccepted }: Props) {
       setClosed(null);
       setProposal(null);
       setSwapped(new Set());
+      setExam(false);
       d.showModal();
     } else if (!open && d.open) {
       d.close();
@@ -76,8 +78,16 @@ export function CheckIn({ open, onClose, onAccepted }: Props) {
   function review() {
     const after = applyCheckIn(state, statuses, catalog, today);
     setClosed(after);
-    setProposal(buildWeek(after, catalog, today));
+    setProposal(buildWeek(after, catalog, today, { exam }));
     setStep('review');
+  }
+
+  /** Re-plan next week as an exam week (or back to normal). Swaps start over. */
+  function planExam(on: boolean) {
+    setExam(on);
+    if (!closed) return;
+    setProposal(buildWeek(closed, catalog, today, { exam: on }));
+    setSwapped(new Set());
   }
 
   function swap(taskId: string) {
@@ -188,6 +198,18 @@ export function CheckIn({ open, onClose, onAccepted }: Props) {
                     : 'Streak reset. This week is a fresh start.'}
               </p>
             </div>
+            <label className="choice exam-toggle">
+              <input type="checkbox" checked={exam} onChange={(e) => planExam(e.target.checked)} aria-describedby="exam-hint" />
+              <span className="choice__mark" aria-hidden="true">
+                <Check size={11} weight="bold" />
+              </span>
+              <span>
+                Exams next week
+                <span id="exam-hint" className="exam-toggle__hint">
+                  Plan just one {EXAM_HOURS} h task. Your streak is paused, not broken, and your usual load comes back after.
+                </span>
+              </span>
+            </label>
             <section aria-labelledby="changes-title">
               <h3 id="changes-title">
                 What changed and why

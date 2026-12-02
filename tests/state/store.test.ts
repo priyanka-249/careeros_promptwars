@@ -76,4 +76,12 @@ describe('store', () => {
     expect(s.aiCache).toEqual({});
     expect(s.settings).toEqual({ motion: 'system' });
   });
+
+  it('keeps the exam-week flag and rejects a malformed one', () => {
+    const state = demoState();
+    const weeks = state.weeks.map((w, i) => (i === 0 ? { ...w, exam: true } : w));
+    expect(parseState(JSON.stringify({ ...state, weeks })).weeks[0]?.exam).toBe(true);
+    const bad = state.weeks.map((w, i) => (i === 0 ? { ...w, exam: 'yes' } : w));
+    expect(parseState(JSON.stringify({ ...state, weeks: bad }))).toEqual(defaultState());
+  });
 });
