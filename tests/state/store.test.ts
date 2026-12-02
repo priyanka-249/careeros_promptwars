@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+import { defaultState, loadState, parseState, saveState, type KV } from '../../src/state/store';
+import { demoState } from '../../src/data/demo';
+
+function memory(initial: Record<string, string> = {}): KV & { data: Record<string, string> } {
+  const data = { ...initial };
+  return {
+    data,
+    getItem: (k) => data[k] ?? null,
+    setItem: (k, v) => {
+      data[k] = v;
+    },
+    removeItem: (k) => {
+      delete data[k];
+    },
+  };
+}
+
+const throwing: KV = {
+  getItem: () => {
+    throw new Error('blocked');
+  },
+  setItem: () => {
+    throw new Error('quota');
+  },
+  removeItem: () => {
+    throw new Error('blocked');
+  },
+};
+
+describe('store', () => {
+  it('round-trips a valid state', () => {
+    const kv = memory();
+    const s = demoState();
+    expect(saveState(kv, s)).toBe(true);
+    expect(loadState(kv)).toEqual(s);
+  });
+
+  it('falls back to the default for missing, corrupt or wrong-version data', () => {
+    expect(loadState(memory())).toEqual(defaultState());
+    expect(loadState(memory({ 'careeros:v1': '{not json' }))).toEqual(defaultState());
+    expect(parseState(JSON.stringify({ ...demoState(), version: 0 }))).toEqual(defaultState());
+    expect(parseState(JSON.stringify({ ...demoState(), version: 2 }))).toEqual(defaultState());
+    expect(parseState('null')).toEqual(defaultState());
+    expect(parseState('[]')).toEqual(defaultState());
+  });
+
+  it('rejects structurally broken data', () => {
+    const broken = { ...demoState(), weeks: [{ index: 1, tasks: 'nope' }] };
+    expect(parseState(JSON.stringify(broken))).toEqual(defaultState());
+    const badProfile = { ...demoState(), profile: { name: 3 } };
+    expect(parseState(JSON.stringify(badProfile))).toEqual(defaultState());
+  });
+
+  it('survives storage that throws', () => {
+    expect(loadState(throwing)).toEqual(defaultState());
+    expect(saveState(throwing, demoState())).toBe(false);
+    expect(loadState(null)).toEqual(defaultState());
+  });
+
+  it('keeps an older v1 save that predates quizzes, adding empty quiz fields', () => {
+    const { verified: _v, quizLog: _q, dailyLog: _d, ...old } = demoState();
+    void _v;
+    void _q;
+    void _d;
+    const s = parseState(JSON.stringify(old));
+    expect(s.weeks).toHaveLength(2);
+    expect(s).toMatchObject({ verified: {}, quizLog: [], dailyLog: [] });
+  });
+
+  it('repairs missing optional fields', () => {
+    const { aiCache: _a, settings: _s, ...rest } = demoState();
+    void _a;
+    void _s;
+    const s = parseState(JSON.stringify(rest));
+    expect(s.aiCache).toEqual({});
+    expect(s.settings).toEqual({ motion: 'system' });
+  });
+});

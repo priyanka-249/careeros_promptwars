@@ -1,0 +1,149 @@
+/* Question cards shared by skill quizzes, the daily question and the landing teaser. */
+
+/* ─── Questions (quiz, daily, landing) ──────────────────── */
+
+.qcard fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.qcard__legend {
+  padding: 0;
+  margin-bottom: 14px;
+  width: 100%;
+}
+.qcard__label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ember-hi);
+  margin-bottom: 6px;
+}
+.qcard__q {
+  font-size: clamp(1.15rem, 2vw, 1.4rem);
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.qcard__options {
+  display: grid;
+  gap: 8px;
+}
+.qopt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 10px 14px;
+  border-radius: var(--r-tile);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-1);
+  cursor: pointer;
+  transition:
+    border-color var(--fast),
+    background var(--fast),
+    transform var(--fast) var(--ease-out),
+    opacity var(--fast);
+}
+.qopt:hover {
+  border-color: rgba(255, 245, 230, 0.26);
+  transform: translateX(3px);
+}
+.qopt input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.qopt__letter {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--surface-3);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--muted);
+  transition:
+    background var(--fast),
+    color var(--fast);
+}
+.qopt__text {
+  flex: 1;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.qopt__icon {
+  flex: none;
+}
+.qopt:has(input:checked) {
+  border-color: var(--ember);
+  background: var(--ember-soft);
+}
+.qopt:has(input:checked) .qopt__letter {
+  background: var(--ember);
+  color: var(--ember-ink);
+}
+.qopt:has(input:focus-visible) {
+  outline: 2px solid var(--ember);
+  outline-offset: 3px;
+}
+.qopt:has(input:disabled) {
+  cursor: default;
+  transform: none;
+}
+.qopt.is-right {
+  border-color: var(--bone);
+  background: rgba(239, 231, 218, 0.1);
+  animation: pop-in 420ms var(--ease-spring);
+}
+.qopt.is-right .qopt__letter {
+  background: var(--bone);
+  color: var(--bg);
+}
+.qopt.is-right .qopt__icon {
+  color: var(--bone);
+}
+.qopt.is-wrong {
+  border-color: var(--danger);
+  background: rgba(255, 138, 128, 0.08);
+  animation: shake 380ms var(--ease-out);
+}
+.qopt.is-wrong .qopt__icon {
+  color: var(--danger);
+}
+.qopt.is-dim {
+  opacity: 0.5;
+}
+@keyframes pop-in {
+  40% {
+    transform: scale(1.025);
+  }
+}
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-5px);
+  }
+  40%,
+  80% {
+    transform: translateX(5px);
+  }
+}
+.qcard__feedback {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: var(--r-tile);
+  background: var(--surface-1);
+  border-left: 2px solid var(--bone);
+  animation: rise 400ms var(--ease-out) both;
+}
+.qcard__feedback.is-wrong {
+  border-left-color: var(--danger);
+}
+.qcard__feedback p {
+  outline: none;
+}

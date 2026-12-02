@@ -1,0 +1,101 @@
+/* Opportunities list. */
+
+/* ─── Opportunities ─────────────────────────────────────── */
+
+.tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--r-pill);
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+}
+.tab {
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: var(--r-pill);
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--fast),
+    color var(--fast);
+}
+.tab[aria-selected='true'] {
+  background: var(--ember);
+  color: var(--ember-ink);
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+.toolbar .select {
+  width: auto;
+  min-width: 190px;
+  min-height: 46px;
+  border-radius: var(--r-pill);
+  font-size: 0.95rem;
+}
+.opp-grid {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--gap);
+}
+@media (min-width: 768px) {
+  .opp-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (min-width: 1100px) {
+  .opp-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.opp {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+}
+.opp__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: flex-start;
+}
+.opp h3 {
+  font-size: 1.15rem;
+}
+.opp__foot {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sample {
+  font-size: 0.8rem;
+  color: var(--faint);
+}
+
+.settings {
+  display: grid;
+  gap: var(--gap);
+  max-width: 720px;
+}
+.settings .card {
+  display: grid;
+  gap: 12px;
+}
+.settings h2 {
+  font-size: 1.3rem;
+}

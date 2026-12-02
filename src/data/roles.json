@@ -1,0 +1,79 @@
+[
+  {
+    "id": "frontend", "title": "Frontend Developer", "blurb": "Build the parts of apps people see and touch.",
+    "interests": { "visual": 0.9, "systems": 0.3, "data": 0.1, "hardware": 0, "security": 0.1, "people": 0.5 },
+    "values": ["creativity", "earning"],
+    "branchFit": { "CSE": 0.9, "CSE-AIML": 0.8, "CSE-DS": 0.8, "IT": 0.9, "ECE": 0.6 },
+    "skills": [{ "id": "html", "need": 3 }, { "id": "css", "need": 3 }, { "id": "js", "need": 3 }, { "id": "ts", "need": 2 }, { "id": "react", "need": 3 }, { "id": "git", "need": 2 }, { "id": "testing", "need": 1 }, { "id": "api", "need": 1 }]
+  },
+  {
+    "id": "backend", "title": "Backend Developer", "blurb": "Build the engines behind apps: servers, APIs and data.",
+    "interests": { "visual": 0.1, "systems": 0.9, "data": 0.3, "hardware": 0.1, "security": 0.3, "people": 0.2 },
+    "values": ["stability", "earning"],
+    "branchFit": { "CSE": 0.9, "IT": 0.9, "CSE-DS": 0.8, "CSE-AIML": 0.8, "ECE": 0.6 },
+    "skills": [{ "id": "js", "need": 2 }, { "id": "node", "need": 3 }, { "id": "api", "need": 3 }, { "id": "sql", "need": 3 }, { "id": "git", "need": 2 }, { "id": "testing", "need": 2 }, { "id": "linux", "need": 1 }, { "id": "docker", "need": 1 }]
+  },
+  {
+    "id": "fullstack", "title": "Full-Stack Developer", "blurb": "Build a whole product, from screen to server.",
+    "interests": { "visual": 0.6, "systems": 0.7, "data": 0.2, "hardware": 0, "security": 0.2, "people": 0.4 },
+    "values": ["earning", "creativity"],
+    "branchFit": { "CSE": 0.9, "IT": 0.9, "CSE-AIML": 0.8, "CSE-DS": 0.8, "ECE": 0.6 },
+    "skills": [{ "id": "html", "need": 2 }, { "id": "css", "need": 2 }, { "id": "js", "need": 3 }, { "id": "react", "need": 2 }, { "id": "node", "need": 2 }, { "id": "api", "need": 2 }, { "id": "sql", "need": 2 }, { "id": "git", "need": 2 }]
+  },
+  {
+    "id": "data-analyst", "title": "Data Analyst", "blurb": "Turn messy data into decisions people can act on.",
+    "interests": { "visual": 0.3, "systems": 0.2, "data": 0.9, "hardware": 0, "security": 0.1, "people": 0.6 },
+    "values": ["stability", "impact"],
+    "branchFit": { "CSE-DS": 0.9, "CSE": 0.8, "IT": 0.8, "CSE-AIML": 0.8, "MECH": 0.6, "CIVIL": 0.6 },
+    "skills": [{ "id": "python", "need": 2 }, { "id": "sql", "need": 3 }, { "id": "stats", "need": 2 }, { "id": "pandas", "need": 2 }, { "id": "dataviz", "need": 2 }, { "id": "git", "need": 1 }]
+  },
+  {
+    "id": "ml-engineer", "title": "ML Engineer", "blurb": "Teach computers to learn from data.",
+    "interests": { "visual": 0.1, "systems": 0.5, "data": 0.9, "hardware": 0.1, "security": 0.1, "people": 0.2 },
+    "values": ["earning", "impact"],
+    "branchFit": { "CSE-AIML": 0.9, "CSE-DS": 0.9, "CSE": 0.8, "ECE": 0.6 },
+    "skills": [{ "id": "python", "need": 3 }, { "id": "stats", "need": 2 }, { "id": "pandas", "need": 2 }, { "id": "ml", "need": 3 }, { "id": "dl", "need": 2 }, { "id": "git", "need": 2 }, { "id": "sql", "need": 1 }, { "id": "dsa", "need": 2 }]
+  },
+  {
+    "id": "genai-dev", "title": "GenAI App Developer", "blurb": "Build useful apps on top of AI models like Gemini.",
+    "interests": { "visual": 0.4, "systems": 0.6, "data": 0.6, "hardware": 0, "security": 0.2, "people": 0.5 },
+    "values": ["creativity", "earning"],
+    "branchFit": { "CSE-AIML": 0.9, "CSE": 0.9, "CSE-DS": 0.8, "IT": 0.8 },
+    "skills": [{ "id": "python", "need": 2 }, { "id": "api", "need": 2 }, { "id": "genai", "need": 3 }, { "id": "js", "need": 2 }, { "id": "git", "need": 2 }, { "id": "cloud", "need": 1 }, { "id": "testing", "need": 1 }]
+  },
+  {
+    "id": "cloud-devops", "title": "Cloud & DevOps Engineer", "blurb": "Keep apps running fast and reliably at scale.",
+    "interests": { "visual": 0, "systems": 0.9, "data": 0.2, "hardware": 0.2, "security": 0.4, "people": 0.2 },
+    "values": ["stability", "earning"],
+    "branchFit": { "CSE": 0.8, "IT": 0.9, "ECE": 0.7, "EEE": 0.6 },
+    "skills": [{ "id": "linux", "need": 3 }, { "id": "git", "need": 2 }, { "id": "docker", "need": 2 }, { "id": "cloud", "need": 3 }, { "id": "cicd", "need": 2 }, { "id": "networking", "need": 2 }, { "id": "python", "need": 1 }]
+  },
+  {
+    "id": "cyber", "title": "Cybersecurity Analyst", "blurb": "Find weaknesses before attackers do.",
+    "interests": { "visual": 0, "systems": 0.5, "data": 0.2, "hardware": 0.2, "security": 0.9, "people": 0.2 },
+    "values": ["stability", "impact"],
+    "branchFit": { "CSE": 0.8, "IT": 0.9, "ECE": 0.7 },
+    "skills": [{ "id": "networking", "need": 3 }, { "id": "linux", "need": 2 }, { "id": "security", "need": 3 }, { "id": "python", "need": 2 }, { "id": "git", "need": 1 }]
+  },
+  {
+    "id": "embedded-iot", "title": "Embedded & IoT Engineer", "blurb": "Make hardware smart, from sensors to devices.",
+    "interests": { "visual": 0.1, "systems": 0.5, "data": 0.1, "hardware": 0.9, "security": 0.2, "people": 0.1 },
+    "values": ["stability", "impact"],
+    "branchFit": { "ECE": 0.95, "EEE": 0.9, "CSE": 0.5, "MECH": 0.6 },
+    "skills": [{ "id": "c", "need": 3 }, { "id": "embedded", "need": 3 }, { "id": "iot", "need": 2 }, { "id": "networking", "need": 1 }, { "id": "python", "need": 1 }, { "id": "git", "need": 1 }]
+  },
+  {
+    "id": "mobile", "title": "Mobile App Developer", "blurb": "Build apps for the phone in everyone's pocket.",
+    "interests": { "visual": 0.8, "systems": 0.4, "data": 0.1, "hardware": 0.1, "security": 0.1, "people": 0.5 },
+    "values": ["creativity", "earning"],
+    "branchFit": { "CSE": 0.9, "IT": 0.9, "CSE-AIML": 0.8, "CSE-DS": 0.8, "ECE": 0.6 },
+    "skills": [{ "id": "flutter", "need": 3 }, { "id": "api", "need": 2 }, { "id": "git", "need": 2 }, { "id": "figma", "need": 1 }, { "id": "testing", "need": 1 }]
+  },
+  {
+    "id": "ui-ux", "title": "UI/UX Designer", "blurb": "Design how products work and feel for real people.",
+    "interests": { "visual": 0.9, "systems": 0, "data": 0.2, "hardware": 0, "security": 0, "people": 0.9 },
+    "values": ["creativity", "impact"],
+    "branchFit": { "CSE": 0.7, "IT": 0.7, "MECH": 0.6, "CIVIL": 0.6 },
+    "skills": [{ "id": "figma", "need": 3 }, { "id": "uxresearch", "need": 2 }, { "id": "html", "need": 1 }, { "id": "css", "need": 1 }]
+  }
+]

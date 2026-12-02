@@ -1,0 +1,305 @@
+# CareerOS
+
+**A personal AI career companion that turns "I don't know what to do" into a weekly plan, and keeps adapting until the student gets there.**
+
+A 2nd-year B.Tech student answers a 2-minute quiz. CareerOS ranks 11 career roles for them, works out their skill gap, and plans each week: one skill to learn, one project step to build, and the deadline they can't miss, all sized to the hours they actually have. Every week they check in. Missed work comes back smaller instead of piling up, the load adjusts, and a weekly streak keeps them going. **Clear, tested rules decide what to do; Gemini explains why** in plain, personal language. The student accepts every plan change.
+
+Full design: [`docs/careeros-spec.md`](docs/careeros-spec.md) · seed data: [`docs/seed-content.md`](docs/seed-content.md)
+
+## For reviewers
+
+| Requirement / focus area | Where to look |
+|---|---|
+| Chosen vertical | [Vertical and persona](#vertical-and-persona) |
+| Approach and logic | [Approach and decision logic](#approach-and-decision-logic) |
+| How the solution works | [How it works](#how-it-works) · [Demo walkthrough](#demo-walkthrough-demo1) |
+| Assumptions | [Assumptions](#assumptions) |
+| Code quality | Pure rules engine in [`src/core/`](src/core), strict TypeScript, ESLint (incl. `jsx-a11y`), CI on every push |
+| Security | [Security](#security) · [How Gemini is used, and kept safe](#how-gemini-is-used-and-kept-safe) |
+| Efficiency | [Efficiency](#efficiency) |
+| Testing | [Testing](#testing): 104 tests across 14 files, all passing |
+| Accessibility | [Accessibility](#accessibility-target-wcag-21-aa) |
+
+## Vertical and persona
+
+- **Vertical:** CareerOS, the AI career agent.
+- **Persona:** a 2nd-year B.Tech student at ACE Engineering College, Hyderabad. They know their branch but not the next step.
+- **Blocks covered:** 1 Discover (light quiz), 3 Learn and upskill, 4 Build and showcase, 5 Opportunities, connected by 8 AI career agent, plus **streaks** for follow-through.
+
+## The problem, in the student's words
+
+> "I don't know which role suits me, what to learn first, or which hackathons I'm even eligible for."
+>
+> "And when I do make a plan, I fall behind in exam week and just… give up."
+
+CareerOS answers both: it decides the next step, and it makes the plan smaller (not bigger) when the student slips.
+
+## Approach and decision logic
+
+All decisions are **pure TypeScript functions** in [`src/core/`](src/core). They don't touch React, the DOM, the network or the clock (`today` is always passed in), and they're unit-tested.
+
+### Role match (`scoring.ts`)
+
+```
+score = 0.45 · interestFit   cosine similarity of the quiz interest vector and the role's
+      + 0.20 · headStart     mean of min(level / need, 1) over the role's skills
+      + 0.20 · branchFit     role.branchFit[branch], default 0.5
+      + 0.15 · valuesFit     |student values ∩ role values| / 2
+```
+
+The top 3 are shown on a 0–100 scale, each with its two biggest contributing factors as plain reasons. Exact ties go to the bigger head start, since a quicker win wins.
+
+### Skill gap (`gap.ts`)
+
+| Rule | Detail |
+|---|---|
+| Gap | `need − current`, only gaps > 0; `hours = gap × hoursPerLevel` |
+| Ready | every prerequisite at level ≥ 2 (so React never comes before JavaScript is solid) |
+| Order | ready first → bigger gap first → fewer hours first |
+
+### Opportunities (`opportunities.ts`)
+
+| Rule | Detail |
+|---|---|
+| Excluded | past deadline, wrong year, wrong branch, or 2+ required skills not started |
+| Status | **eligible** (no missing skills) or **stretch** (one missing) |
+| Days left | one-off deadline; weekly → next occurrence; monthly → end of month; rolling → "Open anytime" |
+| Urgency | ≤ 7 days "closing soon", ≤ 21 days "this month". **Only one-off deadlines can be urgent**, so a weekly contest can't take the apply slot every week |
+
+### Weekly plan (`planner.ts → buildWeek`)
+
+`capacity = max(2, round(hoursPerWeek × loadFactor))`. Tasks are added in this order, each **only if it fits** (a task that doesn't fit is skipped, never cut):
+
+| # | Slot | Hours |
+|---|---|---|
+| 0 | **Carry-overs** from last week: carried once as is, then **halved** ("Made smaller so it's doable") | as carried |
+| 1 | **Urgent apply**: top one-off deadline within 7 days | 1 |
+| 2 | **Learn #1**: top ready gap skill | min(hours, 3) |
+| 3 | **Build**: next milestone of the active project | milestone |
+| 4 | **Learn #2**: next ready gap skill | min(hours, 3) |
+| 5 | **Non-urgent apply** (if no apply yet): top item within 21 days, recurring allowed | 1 |
+
+At most one task per skill and per opportunity each week, and an opportunity already applied to is never planned again. Every task carries a deterministic `reason`. `buildWeek` returns a **proposal** plus a `changes` list ("You finished 2 of 3 tasks (57%), so the load stays at 7 h"). Nothing is saved until the student accepts. They can also **swap** any task for the next candidate that fits.
+
+The active project is the one whose skills overlap most with the top 5 gap skills (difficulty ≤ 2 for years 1–2). When it's finished, the next one is picked the same way.
+
+### Adaptation at check-in (`checkin.ts → applyCheckIn`)
+
+| Completion (hours-weighted, partial = half) | Load factor |
+|---|---|
+| ≥ 0.8 | +0.1 (max 1.2) |
+| 0.5 – 0.8 | unchanged |
+| < 0.5 | −0.25 (min 0.5) |
+
+A done learn task raises that skill by 1 level (up to what the role needs), so the gap and the constellation update. A done build task advances the project. A week left open for 14+ days lapses: its open tasks count as missed and carry over.
+
+### Streaks (`streaks.ts`)
+
+| Rule | Detail |
+|---|---|
+| Counts | a week checked in with completion ≥ 0.5 (weekly, not daily, so exam season isn't punished) |
+| Freeze | start with 1; earn 1 per 4 qualifying weeks (max 1 banked); a failed week spends it automatically: "Freeze used. Your streak is safe." |
+| No check-in | counts as a failed week |
+| Badges | 2, 4 and 8 weeks |
+| Heatmap | tasks done per day over the last 84 days |
+
+Freezes are replayed from the week history every time, so they can't drift out of sync.
+
+### Skill quizzes and the daily question (`quiz.ts`)
+
+Self-rated skills are a guess, so students can prove them. The bank in `src/data/skill-questions.json` has 72 questions across 12 skills.
+
+| Rule | Detail |
+|---|---|
+| Quiz | 5 questions drawn from the skill's bank; options shuffled. All randomness is seeded (skill + date + attempt), so it's testable |
+| Pass | 4 of 5 or better: the skill is marked **verified** and rises one level, **up to Comfortable**. Strong comes from building, not quizzes |
+| Cooldown | a pass can raise a skill once per 7 days, so it can't be farmed |
+| Knock-on | reaching Comfortable makes dependent skills "ready", so passing the JavaScript quiz unlocks React, TypeScript, Testing and APIs in the next plan |
+| Daily question | one question a day from the target role's skills, fixed for that date; answering builds a separate daily streak |
+
+### Readiness (`readiness.ts`)
+
+A progress signal, not a job probability. Every part is a plain ratio:
+
+| Part | Weight | Value |
+|---|---|---|
+| Skills | 40% | levels reached ÷ levels the role needs |
+| Projects | 20% | milestones done ÷ milestones in finished + active projects |
+| Verified | 15% | quiz-verified role skills ÷ role skills that have a quiz |
+| Consistency | 15% | weekly streak ÷ 4 (capped) |
+| Opportunities | 10% | applications done ÷ 2 (capped) |
+
+The card also names the **biggest lift**: the part with the most points still to gain, linked to the screen that raises it.
+
+### "I have some free time" (`quickplan.ts`)
+
+Pick 15, 30, 60 or 120 minutes. Cards are added greedily in this order and never exceed the time:
+
+1. An apply task with a one-off deadline in ≤ 7 days (15 min)
+2. Today's question, if unanswered (2 min)
+3. One skill quiz that could prove a level (10 min)
+4. A slice of this week's open learn task (≤ 60 min, with its first free resource)
+5. A slice of the open build task (≤ 90 min)
+6. Any other open apply task (15 min)
+
+## How it works
+
+```
+Browser (React 18 + TS)                         Cloud Run container (Node)
+┌──────────────────────────────────┐          ┌───────────────────────────────┐
+│ UI: onboarding, match, bento      │          │ Express 5                      │
+│     dashboard, check-in, 3D       │  fetch   │  GET  /*            static app │
+│ core/  pure rules engine          │ ───────► │  POST /api/explain             │
+│   scoring · gap · planner ·       │          │  POST /api/coach               │
+│   opportunities · streaks · date  │ ◄─────── │  GET  /api/health              │
+│ state/ versioned localStorage     │   JSON   │  helmet CSP · rate limit · zod │
+│ three/ lazy-loaded constellation  │          │  Gemini SDK (key in env only)  │
+└──────────────────────────────────┘          └───────────────────────────────┘
+```
+
+- **Decisions run in the browser**, in microseconds, with no network needed.
+- **The server does two things:** it serves the built app and proxies Gemini, so the API key never reaches the browser.
+- **If Gemini fails or there's no key, the app still works:** every AI text has a deterministic fallback built from the rule reasons, and the UI labels it as rule-based.
+
+### Project structure
+
+```
+server/
+  index.ts              boot: reads env, starts Express
+  app.ts                helmet CSP, rate limit, routes, static files, error handler
+  routes/ai.ts          POST /api/explain, POST /api/coach
+  lib/gemini.ts         Gemini client with timeout and LRU cache
+  lib/schemas.ts        zod request schemas
+  lib/prompts.ts        system prompts and fallbacks
+src/
+  core/                 pure rules engine (no React, DOM, network or clock)
+    scoring.ts          role match
+    gap.ts              skill gap and learning order
+    opportunities.ts    eligibility, urgency, days left
+    planner.ts          weekly plan proposal and swaps
+    checkin.ts          accept, tick, check in, adapt, lapse
+    streaks.ts          weekly streak, freezes, heatmap
+    quiz.ts             skill quizzes and the daily question
+    readiness.ts        readiness score and biggest lift
+    quickplan.ts        "I have some free time" cards
+    explain.ts          rule-based fallback explanations
+    date.ts · lookup.ts · types.ts
+  data/                 seed JSON (roles, skills, projects, opportunities,
+                        onboarding-quiz, skill-questions) and the demo student
+  state/                versioned localStorage store and React context
+  api/                  fetch client for /api
+  features/             one folder per screen or card (landing, onboarding, match,
+                        dashboard, coach, checkin, practice, skills, opportunities, settings)
+  three/                lazy-loaded 3D constellation and its pure layout model
+  ui/                   shared components, icons and pointer/scroll effects
+  styles/               index.css imports tokens → base → layout → components
+                        → motion → pages/* → overrides, in cascade order
+tests/
+  core/                 one test file per rules module
+  data/catalog.test.ts  seed data integrity
+  state/store.test.ts   storage migration and corruption handling
+  server/api.test.ts    HTTP API with a fake Gemini
+  helpers.ts            shared fixtures
+```
+
+## How Gemini is used, and kept safe
+
+| Endpoint | Input (compact JSON built client-side) | Output |
+|---|---|---|
+| `POST /api/explain` | `{ kind, profileSummary, item: {id, title}, reasons[] }` | 2–3 sentence personal "why" |
+| `POST /api/coach` | `{ name?, week, completion, streak, changes[], upcoming[] }` | weekly coach note, ≤ 80 words, with 1 tip |
+
+- **The rules have already decided.** The system prompt tells Gemini to explain and encourage, never to change the plan, and never to invent facts, links or dates.
+- **Prompt injection:** only derived facts and item titles from our own data reach the prompt, as a JSON `DATA:` block. The system prompt says to ignore instructions inside it. No free text typed by the student is sent except the optional first name.
+- **Limits:** 8 s timeout, `maxOutputTokens: 200`, minimal thinking, output trimmed to the word cap, and a 200-entry in-memory LRU cache keyed by a SHA-256 of the request. The client caches AI text in state, so each explanation is generated once.
+- The model is set by `GEMINI_MODEL` and defaults to the `gemini-flash-latest` alias.
+
+## Security
+
+- `GEMINI_API_KEY` is read only in [`server/lib/gemini.ts`](server/lib/gemini.ts), from the environment (Secret Manager on Cloud Run). `.env` is git-ignored; [`.env.example`](.env.example) is committed. Raw Gemini errors are never forwarded, and a test asserts the key never appears in a response.
+- `helmet` with a strict CSP: `default-src 'self'`, `script-src 'self'` (no inline scripts), styles and fonts only from `fonts.googleapis.com` / `fonts.gstatic.com`, `frame-ancestors 'none'`.
+- `express.json({ limit: '10kb' })` → **413** when exceeded. zod `.strict()` schemas cap every string at 200 chars and every array at 10 items → **400** with a generic message.
+- `express-rate-limit`: 20 requests/min per IP on `/api/*` (`trust proxy` set for Cloud Run).
+- Model output is rendered as **text only**. ESLint forbids `dangerouslySetInnerHTML`. Resource links come only from `src/data`, never from model output.
+- No accounts, no server-side storage, no logging of request bodies. Students can export or delete everything from Settings.
+
+## Efficiency
+
+- The rules engine runs client-side with no round trip. Seed data is bundled JSON (no runtime fetches).
+- Routes are code-split. **Initial JS ≈ 90 KB gzip** (app 30 KB, including the question bank, + React 59 KB), well under the 250 KB budget. Three.js (≈ 131 KB gzip) is a separate chunk, loaded after first paint.
+- Effects stay cheap: the card spotlight and tilt come from one delegated pointer listener that writes CSS variables once per frame (no React re-renders); grain is a single fixed layer; entry and scroll reveals are CSS animations driven by IntersectionObserver.
+- The 3D scene uses procedural geometry only, shared geometries, DPR capped at 1.5, ≤ 40 nodes, and on-demand rendering. It pauses when offscreen (IntersectionObserver) or when the tab is hidden, and disposes everything on unmount.
+- Gemini is cached on the server (LRU) and the client (state).
+- Docker: multi-stage, `node:22-alpine`, production dependencies only, non-root user.
+
+## Accessibility (target: WCAG 2.1 AA)
+
+- Skip link, `header` / `nav` / `main` landmarks, one `h1` per page, focus moved to `main` on route change, page titles per route.
+- Fully keyboard-operable. Quiz options are **real radio and checkbox inputs** styled as cards. The hours input is a labelled range slider. Visible 2 px ember focus ring everywhere.
+- Check-in uses a native modal `<dialog>`: focus is contained, Esc closes it, and focus returns to the trigger.
+- `aria-live="polite"` for the coach message, "why?" explanations and check-in results.
+- The heatmap is one tab stop (roving tabindex, arrow keys), each day labelled "Mon 30 Nov: 2 tasks done". Opportunity tabs follow the ARIA tabs pattern.
+- The 3D canvas has `role="img"` with a generated summary, mirrored skill buttons for keyboard focus, and a "View as list" link to `/skills`, the full text equivalent.
+- Reduced motion (system setting **or** the Settings override) stops all animation, tilt and parallax, and renders the constellation as a single static frame.
+- Text contrast ≥ 4.5:1 on every surface. Touch targets ≥ 44 px. Single-column layout under 768 px with 16 px gutters and no horizontal scroll.
+
+## Testing
+
+```bash
+npm test            # vitest: core rules, data validation, store, server
+npm run coverage    # coverage for src/core, src/state, server
+npm run typecheck && npm run lint
+```
+
+Current status: **104 tests in 14 files pass**. Typecheck and lint are clean. Coverage over `src/core`, `src/state` and `server` is about 83% of statements, 88% of branches and 93% of functions.
+
+- **Golden test:** the demo student on 2026-12-04 produces exactly the week-3 plan from the seed doc (NPTEL 1 h, JavaScript 3 h, notes-app milestone 2 3 h; Git skipped as it doesn't fit).
+- Scoring, gap ordering, opportunity eligibility/urgency (recurring never urgent), capacity never exceeded, carry once then shrink, lapsed weeks, swap, load-factor clamps, skill level-ups, project hand-off, freezes and streak resets, the 84-day heatmap, and a store that survives corrupt, old-version or blocked localStorage.
+- Quizzes: seeded shuffles keep every option and track the right answer, a pass at 4/5, the Comfortable cap, the 7-day cooldown, fails touching only the log, the daily question fixed per day, and the daily streak. Readiness: weights sum to 1 and the score equals its parts. Quick plan: never over the time, correct priority order. An older save without quiz fields loads intact.
+- Server (supertest, Gemini injected as a fake): health 200, invalid body 400, oversized body 413, malformed JSON 400, Gemini failure → 200 with fallback and no key leak, timeout fallback, caching, rate limiting.
+- GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs typecheck, lint, test and build on every push.
+
+## Run locally
+
+```bash
+npm ci
+cp .env.example .env      # then paste your own key into .env (never commit it)
+npm run dev               # Vite on :5173, API on :8080 (proxied)
+```
+
+Production build: `npm run build && npm start` → http://localhost:8080. Without a key the app runs fully, with rule-based text instead of Gemini.
+
+## Deploy (Cloud Run)
+
+```bash
+# one-time: store the key in Secret Manager (paste it when prompted, don't echo it)
+gcloud secrets create gemini-api-key --replication-policy=automatic
+gcloud secrets versions add gemini-api-key --data-file=-
+
+gcloud run deploy careeros --source . --region asia-south1 \
+  --allow-unauthenticated --max-instances 2 \
+  --set-env-vars GEMINI_MODEL=gemini-flash-latest \
+  --set-secrets GEMINI_API_KEY=gemini-api-key:latest
+
+curl https://<your-service>.run.app/api/health   # → {"ok":true}
+```
+
+The Cloud Run service account needs the *Secret Manager Secret Accessor* role on the secret.
+
+## Demo walkthrough (`?demo=1`)
+
+1. Open **`/home?demo=1`**. This loads Ananya (2nd-year CSE, 6 h/week, aiming for Frontend Developer) with two weeks of history, and fixes today at **Fri 4 Dec 2026**. Demo data is stored under its own key and never overwrites a real student's data.
+2. This week: **NPTEL enrolment (1 h)**, which closes in 6 days; **Learn JavaScript (3 h)**, her biggest ready gap; and **notes-app "Add/edit/delete notes" (3 h)**. Git didn't fit in 7 h. Click **why?** on any task.
+3. Click **Simulate next week**. Today jumps 7 days and the check-in opens. Mark NPTEL and JavaScript **Done** and the build **Missed**.
+4. See next week: the streak goes **2 → 3**, the missed build carries over (and would be halved if missed again), JavaScript reaching level 2 unlocks **React**, and every change is explained. Swap a task if you like, then **Accept**. The JavaScript node brightens in the constellation and a new coach note appears.
+5. Open **Practice** and take the JavaScript quiz: a pass verifies it and unlocks React and TypeScript in the Skills map. Answer the question of the day, and try "I have some free time" with 30 minutes.
+6. Visit **Opportunities** (eligible / stretch, filtered by year and branch, with countdowns) and **Skills** (the text version of the constellation).
+
+## Assumptions
+
+- Opportunity data is **curated and illustrative**, not live; every card says "Sample listing: check dates on the official site".
+- Data is stored **per browser** (localStorage). There are no accounts, and it works in incognito.
+- Skill levels are **self-reported**.
+- A finished learn task raises that skill by **one level**, and a finished (or shrunk) build task completes its milestone. Both are simplifications.
+- The cadence is **weekly**. A week can be checked in early; the next week starts on the check-in day.
+- The Docker image uses Node 22 LTS, because Node 20 (named in the spec) reached end-of-life in April 2026.

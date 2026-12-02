@@ -1,0 +1,215 @@
+/* Landing page. */
+
+/* ─── Landing ───────────────────────────────────────────── */
+
+.hero {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  align-items: center;
+  min-height: min(720px, calc(100dvh - 90px));
+  padding: 8px 0 32px;
+}
+@media (min-width: 960px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: 24px;
+  }
+}
+.hero__title {
+  font-size: clamp(2.5rem, 5.6vw, 4.6rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+  max-width: 12ch;
+  padding-bottom: 4px;
+}
+.hero__title .w {
+  display: inline-block;
+  animation: word-in 900ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 80ms);
+}
+@keyframes word-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em) rotate(2deg);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+.hero__title .accent {
+  color: var(--ember);
+}
+.hero__sub {
+  color: var(--muted);
+  font-size: clamp(1.05rem, 1.4vw, 1.2rem);
+  max-width: 40ch;
+  margin: 22px 0 30px;
+  animation: rise 900ms var(--ease-out) 500ms both;
+}
+.hero .btn-row {
+  animation: rise 900ms var(--ease-out) 620ms both;
+}
+.hero__stage {
+  position: relative;
+  height: clamp(340px, 52vw, 600px);
+  margin-right: -16px;
+  animation: fade 1400ms var(--ease-out) 200ms both;
+}
+@media (min-width: 960px) {
+  .hero__stage {
+    margin-right: -48px;
+  }
+}
+.hero__stage::after {
+  /* Soft vignette so the constellation melts into the page. */
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(closest-side, transparent 60%, var(--bg));
+}
+
+.l-section {
+  padding: 64px 0;
+}
+@media (min-width: 768px) {
+  .l-section {
+    padding: 96px 0;
+  }
+}
+.l-section h2 {
+  max-width: 18ch;
+}
+.l-section .lede {
+  color: var(--muted);
+  max-width: 46ch;
+  margin-top: 14px;
+  font-size: 1.05rem;
+}
+
+/* Section 1: a live plan, split layout */
+.plan-split {
+  display: grid;
+  gap: 32px;
+  align-items: center;
+}
+@media (min-width: 900px) {
+  .plan-split {
+    grid-template-columns: 0.8fr 1fr;
+    gap: 56px;
+  }
+}
+.plan-preview {
+  transform: rotate(-1.2deg);
+}
+.plan-preview .task {
+  pointer-events: none;
+}
+.plan-preview__foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  color: var(--faint);
+  font-size: 0.85rem;
+}
+
+/* Section 2: a missed task shrinking, as hour bars */
+.shrink {
+  display: grid;
+  gap: 14px;
+  margin-top: 36px;
+}
+.shrink__row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+@media (max-width: 560px) {
+  .shrink__row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}
+.shrink__label {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.shrink__bar {
+  position: relative;
+  height: 58px;
+  border-radius: var(--r-tile);
+  background: linear-gradient(90deg, var(--surface-3), var(--surface-2));
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px;
+  width: calc(var(--w) * 100%);
+  min-width: 220px;
+  transform-origin: left center;
+  transition: transform 1100ms var(--ease-out);
+}
+.reveal:not(.is-in) .shrink__bar {
+  transform: scaleX(0.2);
+}
+.shrink__row:nth-child(2) .shrink__bar {
+  transition-delay: 150ms;
+}
+.shrink__row:nth-child(3) .shrink__bar {
+  transition-delay: 300ms;
+  background: linear-gradient(90deg, var(--ember-soft), var(--surface-2));
+  border-color: var(--ember-line);
+}
+.shrink__bar strong {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Section 3: the formula band */
+.formula {
+  margin-top: 32px;
+  padding: 28px;
+  border-radius: var(--r-card);
+  background:
+    radial-gradient(600px 200px at 100% 0%, var(--ember-soft), transparent 70%),
+    var(--surface-1);
+  border: 1px solid var(--line);
+  overflow-x: auto;
+}
+.formula code {
+  font-family: var(--font-mono);
+  font-size: clamp(0.85rem, 1.6vw, 1.15rem);
+  line-height: 2;
+  white-space: pre;
+  color: var(--bone);
+}
+.formula code .w {
+  color: var(--ember-hi);
+}
+.duo {
+  display: grid;
+  gap: 24px;
+  margin-top: 28px;
+}
+@media (min-width: 768px) {
+  .duo {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.duo h3 {
+  font-size: 1.25rem;
+  margin-bottom: 8px;
+}
+.duo p {
+  color: var(--muted);
+}

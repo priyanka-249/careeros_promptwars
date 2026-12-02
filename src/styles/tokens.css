@@ -1,0 +1,55 @@
+/*
+ * CareerOS tokens. One accent (ember) on warm off-black, with bone-white for
+ * "lit" things (skills you have, numbers that matter).
+ *
+ * Shape rule: cards 18px, inputs and option tiles 12px, buttons and chips are pills.
+ * Type rule: Bricolage Grotesque for headings, Geist for text, Geist Mono for numbers.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg: #0b0b0d;
+  --surface-1: #131316;
+  --surface-2: #19191d;
+  --surface-3: #212126;
+  --line: rgba(255, 245, 230, 0.07);
+  --line-strong: rgba(255, 245, 230, 0.14);
+  --highlight: inset 0 1px 0 rgba(255, 245, 230, 0.06);
+
+  /* Text: all ≥ 4.5:1 on --surface-2 */
+  --text: #f3efe8;
+  --muted: #aaa59c;
+  --faint: #8d8981;
+
+  /* The one accent, and bone for lit-up states */
+  --ember: #ff7438;
+  --ember-hi: #ff9a66;
+  --ember-ink: #1c0b02;
+  --ember-soft: rgba(255, 116, 56, 0.12);
+  --ember-line: rgba(255, 116, 56, 0.38);
+  --bone: #efe7da;
+  --danger: #ff8a80;
+
+  /* Shape and space */
+  --r-card: 18px;
+  --r-tile: 12px;
+  --r-pill: 999px;
+  --gap: 14px;
+  --pad: 22px;
+
+  /* Type */
+  --font-display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --fast: 180ms;
+  --slow: 600ms;
+
+  /* Layers */
+  --z-header: 20;
+  --z-grain: 40;
+}

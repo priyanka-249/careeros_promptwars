@@ -1,0 +1,181 @@
+/* Weekly check-in dialog. */
+
+/* ─── Check-in dialog ───────────────────────────────────── */
+
+.dialog {
+  width: min(640px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border-radius: 22px;
+  border: 1px solid var(--line-strong);
+  background:
+    radial-gradient(500px 240px at 50% 0%, rgba(255, 116, 56, 0.1), transparent 70%),
+    var(--surface-1);
+  color: var(--text);
+  box-shadow:
+    var(--highlight),
+    0 50px 100px -30px rgba(0, 0, 0, 0.95);
+}
+.dialog[open] {
+  animation: dialog-in 420ms var(--ease-out);
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+}
+.dialog::backdrop {
+  background: rgba(6, 6, 8, 0.7);
+  backdrop-filter: blur(6px);
+}
+.dialog[open]::backdrop {
+  animation: fade 300ms both;
+}
+.dialog__body {
+  padding: 26px;
+  display: grid;
+  gap: 18px;
+}
+.dialog__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.dialog h2 {
+  font-size: 1.7rem;
+}
+.dialog h3 {
+  font-size: 0.95rem;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-weight: 600;
+  letter-spacing: 0;
+  margin-bottom: 10px;
+}
+.status-group {
+  border: 1px solid var(--line);
+  border-radius: var(--r-tile);
+  padding: 12px 14px;
+  margin: 0;
+  background: var(--surface-2);
+}
+.status-group legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
+.status-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.status-options .choice {
+  min-height: 42px;
+  padding: 6px 14px;
+  font-size: 0.9rem;
+  border-radius: var(--r-pill);
+}
+.status-options .choice:hover {
+  transform: none;
+}
+.status-options .choice__mark {
+  width: 18px;
+  height: 18px;
+}
+.changes {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.changes li {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border-left: 2px solid var(--ember);
+  font-size: 0.94rem;
+  animation: rise 500ms var(--ease-out) both;
+}
+.changes li:nth-child(2) {
+  animation-delay: 80ms;
+}
+.changes li:nth-child(3) {
+  animation-delay: 160ms;
+}
+.changes li:nth-child(n + 4) {
+  animation-delay: 240ms;
+}
+.proposal {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.proposal li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: var(--r-tile);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.proposal__title {
+  flex: 1 1 180px;
+  font-weight: 500;
+}
+.proposal__reason {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.celebrate {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 8px 0 4px;
+  text-align: center;
+}
+.celebrate__num {
+  font-family: var(--font-mono);
+  font-size: 3rem;
+  line-height: 1;
+  letter-spacing: -0.06em;
+}
+/* Ember sparks flying out of the flame when the streak grows. */
+.sparks {
+  position: absolute;
+  left: 50%;
+  top: 40px;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.sparks i {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ember-hi);
+  box-shadow: 0 0 8px var(--ember);
+  animation: spark 900ms var(--ease-out) both;
+  animation-delay: 150ms;
+  transform: rotate(var(--a)) translateY(0);
+}
+@keyframes spark {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--a)) translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(calc(-1 * var(--r, 70px))) scale(0.3);
+  }
+}

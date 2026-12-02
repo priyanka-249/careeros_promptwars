@@ -1,0 +1,161 @@
+/* Practice: skill quiz list and quiz runner. */
+
+/* ─── Practice ──────────────────────────────────────────── */
+
+.section-title {
+  font-size: 1.5rem;
+  margin-bottom: 16px;
+}
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--gap);
+  margin: 0;
+}
+.stat {
+  padding: 18px 20px;
+  border-radius: var(--r-card);
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+}
+.stat dt {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.stat dd {
+  margin: 6px 0 0;
+  font-size: 2.2rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.stat dd svg {
+  color: var(--ember);
+}
+.practice-grid {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+.practice-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+}
+.practice-card__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.practice-card__top h3 {
+  font-size: 1.3rem;
+}
+.practice-card__badge {
+  color: var(--ember);
+  flex: none;
+}
+.practice-card__level {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.practice-card__status {
+  font-size: 0.9rem;
+}
+.practice-card .btn {
+  margin-top: auto;
+  align-self: flex-start;
+}
+
+.quiz {
+  max-width: 720px;
+  margin: 0 auto;
+}
+.quiz__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.quiz__dots {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 26px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.quiz__dots li {
+  height: 5px;
+  border-radius: var(--r-pill);
+  background: var(--surface-3);
+  transition: background 300ms;
+}
+.quiz__dots li.is-current {
+  background: var(--muted);
+}
+.quiz__dots li.is-right {
+  background: var(--bone);
+}
+.quiz__dots li.is-wrong {
+  background: var(--danger);
+}
+.quiz__title {
+  font-size: clamp(1.6rem, 3.6vw, 2.4rem);
+  margin-bottom: 18px;
+}
+.quiz__card {
+  animation: step-in 460ms var(--ease-out) both;
+}
+.quiz-result {
+  position: relative;
+  max-width: 620px;
+  margin: 24px auto 0;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+  padding: 40px 24px;
+  background:
+    radial-gradient(400px 220px at 50% 0%, rgba(255, 116, 56, 0.16), transparent 70%),
+    linear-gradient(180deg, var(--surface-2), var(--surface-1));
+}
+.quiz-result .sparks {
+  top: 82px;
+}
+.quiz-result__medal {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 26px;
+  color: var(--muted);
+  background: var(--surface-3);
+}
+.quiz-result__medal.is-pass {
+  color: var(--ember);
+  background: radial-gradient(circle at 50% 60%, rgba(255, 116, 56, 0.35), rgba(255, 116, 56, 0.06) 70%);
+  box-shadow: inset 0 0 0 1px var(--ember-line);
+  animation: burst 900ms var(--ease-spring) 100ms;
+}
+.quiz-result__medal.is-pass svg {
+  filter: drop-shadow(0 0 12px rgba(255, 116, 56, 0.8));
+}
+.quiz-result__score {
+  font-size: 4.5rem;
+  line-height: 1;
+  letter-spacing: -0.06em;
+}
+.quiz-result__score span {
+  color: var(--faint);
+  font-size: 0.5em;
+}
+.quiz-result__title {
+  font-size: clamp(1.6rem, 3.4vw, 2.2rem);
+  outline: none;
+}

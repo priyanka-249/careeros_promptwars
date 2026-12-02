@@ -1,0 +1,89 @@
+/* Role match results. */
+
+/* ─── Role match ────────────────────────────────────────── */
+
+.match-grid {
+  display: grid;
+  gap: var(--gap);
+}
+@media (min-width: 900px) {
+  .match-grid {
+    grid-template-columns: 1.25fr 1fr;
+    grid-template-rows: auto auto;
+  }
+  .match-grid > :first-child {
+    grid-row: span 2;
+  }
+}
+.match-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.match-card--top {
+  background:
+    radial-gradient(500px 260px at 100% 0%, rgba(255, 116, 56, 0.16), transparent 70%),
+    linear-gradient(180deg, var(--surface-2), var(--surface-1));
+  border-color: var(--ember-line);
+}
+.match-card--top h2 {
+  font-size: clamp(1.8rem, 3.4vw, 2.6rem);
+}
+.match-card__top {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.match-card h2 {
+  font-size: 1.45rem;
+}
+.reasons {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+.reasons li {
+  display: flex;
+  gap: 10px;
+  color: var(--muted);
+}
+.reasons svg {
+  flex: none;
+  margin-top: 4px;
+  color: var(--ember);
+}
+.ai-text {
+  padding: 14px 16px;
+  border-radius: var(--r-tile);
+  background: var(--surface-1);
+  border-left: 2px solid var(--ember);
+  font-size: 0.95rem;
+  animation: rise 500ms var(--ease-out) both;
+}
+.ai-text__src {
+  display: block;
+  margin-top: 8px;
+  font-size: 0.78rem;
+  color: var(--faint);
+}
+.match-card .btn-row {
+  margin-top: auto;
+}
+
+.ring {
+  flex: none;
+}
+.ring__arc {
+  animation: ring-draw 1400ms var(--ease-out) 200ms both;
+}
+@keyframes ring-draw {
+  from {
+    stroke-dasharray: 0 999;
+  }
+}
+.ring text {
+  font-family: var(--font-mono);
+  fill: var(--text);
+}

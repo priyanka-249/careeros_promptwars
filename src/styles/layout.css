@@ -1,0 +1,142 @@
+/* App shell: header, navigation, main area and route transitions. */
+
+/* ─── Shell ─────────────────────────────────────────────── */
+
+.site-header {
+  position: sticky;
+  top: 10px;
+  z-index: var(--z-header);
+  padding: 0 12px;
+}
+
+.site-header__inner {
+  max-width: 1200px;
+  margin: 10px auto 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 6px 8px 6px 16px;
+  border-radius: var(--r-pill);
+  background: rgba(19, 19, 22, 0.72);
+  border: 1px solid var(--line);
+  box-shadow: var(--highlight), 0 16px 40px -20px rgba(0, 0, 0, 0.9);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.12rem;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  text-decoration: none;
+  min-height: 44px;
+}
+.brand__mark {
+  width: 24px;
+  height: 24px;
+}
+
+.nav {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+  align-items: center;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 0.93rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    color var(--fast),
+    background var(--fast);
+}
+.nav a:hover {
+  color: var(--text);
+}
+.nav a[aria-current='page'] {
+  color: var(--text);
+  background: var(--surface-3);
+  box-shadow: var(--highlight);
+}
+
+.demo-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  background: var(--ember-soft);
+  color: var(--ember-hi);
+  border: 1px solid var(--ember-line);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .site-header {
+    top: 6px;
+    padding: 0 8px;
+  }
+  .site-header__inner {
+    flex-wrap: wrap;
+    border-radius: 22px;
+    padding: 6px 8px 6px 14px;
+  }
+  .nav {
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+.page {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 36px 16px 72px;
+}
+@media (min-width: 768px) {
+  .page {
+    padding: 48px 24px 96px;
+  }
+}
+
+/* Route enter: a short rise, so navigation feels like moving, not swapping. */
+.route {
+  animation: rise 520ms var(--ease-out) backwards;
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 28px;
+}
+.page-head p {
+  color: var(--muted);
+  margin-top: 10px;
+  max-width: 62ch;
+}
+
+.site-footer {
+  padding: 32px 16px 48px;
+  text-align: center;
+  color: var(--faint);
+  font-size: 0.85rem;
+}

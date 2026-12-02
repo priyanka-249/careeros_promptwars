@@ -1,0 +1,74 @@
+/* Late overrides: reduced motion, contrast fixes and small-screen layout.
+   Loaded after the page styles on purpose, so these rules win. */
+
+/* ─── Reduced motion: system setting or the in-app override ─── */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
+[data-motion='reduce'] *,
+[data-motion='reduce'] *::before,
+[data-motion='reduce'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0ms !important;
+}
+[data-motion='reduce'] .reveal {
+  opacity: 1;
+  transform: none;
+}
+[data-motion='reduce'] .tilt {
+  transform: none;
+}
+
+/* The landing preview keeps its slight lean while tilting. */
+.plan-preview.tilt {
+  transform: perspective(900px) rotate(-1.2deg) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+}
+[data-motion='reduce'] .plan-preview.tilt {
+  transform: rotate(-1.2deg);
+}
+
+.l-section h2 {
+  font-size: clamp(2rem, 4.2vw, 3.2rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+
+/* Empty pips need ≥ 3:1 against the card to read as "still to learn". */
+.pip {
+  box-shadow: inset 0 0 0 1.5px rgba(255, 245, 230, 0.32);
+}
+
+.range-value span {
+  font-family: var(--font-body);
+  font-size: 1.1rem;
+  color: var(--muted);
+  letter-spacing: 0;
+  margin-left: 10px;
+}
+
+@media (max-width: 640px) {
+  /* The nav scrolls sideways on small phones; fade the edge so it reads as more. */
+  .nav {
+    mask-image: linear-gradient(90deg, #000 85%, transparent);
+    padding-right: 24px;
+  }
+  .nav a {
+    padding: 0 11px;
+  }
+}

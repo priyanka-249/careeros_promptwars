@@ -1,0 +1,53 @@
+/* Skills list (the text version of the constellation). */
+
+/* ─── Skills ────────────────────────────────────────────── */
+
+.skill-groups {
+  display: grid;
+  gap: 40px;
+}
+.skill-group h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: 1.5rem;
+}
+.skill-list {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 0;
+  display: grid;
+  gap: var(--gap);
+}
+@media (min-width: 768px) {
+  .skill-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.skill-item {
+  display: grid;
+  gap: 10px;
+}
+.skill-item__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.resources {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  font-size: 0.9rem;
+}
+.resources a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+}
