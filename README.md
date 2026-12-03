@@ -19,7 +19,7 @@ Full design: [`docs/careeros-spec.md`](docs/careeros-spec.md) · seed data: [`do
 | Code quality | Pure rules engine in [`src/core/`](src/core), strict TypeScript, ESLint (incl. `jsx-a11y`), CI on every push |
 | Security | [Security](#security) · [How Gemini is used, and kept safe](#how-gemini-is-used-and-kept-safe) |
 | Efficiency | [Efficiency](#efficiency) |
-| Testing | [Testing](#testing): 198 tests across 25 files: rules, API, full student journeys in the UI, and axe-core accessibility checks on every screen; 95% statement coverage, with floors enforced in CI |
+| Testing | [Testing](#testing): 198 tests across 25 files: rules, API, full student journeys in the UI, and axe-core accessibility checks on every screen; 89% statement coverage (Vitest 5, AST-aware), with floors enforced in CI |
 | Accessibility | [Accessibility](#accessibility-target-wcag-21-aa): automated WCAG 2.1 AA checks (axe-core) on all 11 screens, larger-text setting |
 
 ## Vertical and persona
@@ -339,7 +339,7 @@ tests/
 - Model output is rendered as **text only**. ESLint forbids `dangerouslySetInnerHTML`. Resource links come only from `src/data`, never from model output.
 - No accounts, no server-side storage, no logging of request bodies. Students can export or delete everything from Settings.
 - On Vercel, the same CSP and security headers are set in [`vercel.json`](vercel.json) for the static files, and `/api` runs the same Express app with helmet, rate limiting and zod. `.vercelignore` keeps `.env` out of uploads.
-- **Automated checks:** CI fails on any high or critical advisory in production dependencies (`npm audit --omit=dev`; currently 0). [CodeQL](.github/workflows/codeql.yml) scans the code on every push and weekly. Dependencies are updated by hand rather than by a bot, because the challenge allows only one branch and update bots open a branch per update.
+- **Automated checks:** CI fails on any high or critical advisory in **any** dependency, test tools included (`npm audit`; currently 0 of any severity). [CodeQL](.github/workflows/codeql.yml) scans the code on every push and weekly. Dependencies are updated by hand rather than by a bot, because the challenge allows only one branch and update bots open a branch per update.
 
 ## Efficiency
 
@@ -371,7 +371,7 @@ npm run coverage    # the same, with coverage floors (CI runs this)
 npm run typecheck && npm run lint
 ```
 
-Current status: **198 tests in 25 files pass**. Typecheck and lint are clean. Coverage over **all** app code (`src/`, `shared/` and `server/`, UI included) is about 95% of statements, 86% of branches and 86% of functions; the rules engine is above 98%. CI fails if coverage drops below the floors in [`vite.config.ts`](vite.config.ts).
+Current status: **198 tests in 25 files pass**. Typecheck and lint are clean. Coverage over **all** app code (`src/`, `shared/` and `server/`, UI included) is about 89% of statements, 79% of branches, 89% of functions and 91% of lines, as measured by Vitest 5's AST-aware V8 coverage; the rules engine is at 98% of statements and 100% of lines. CI fails if coverage drops below the floors in [`vite.config.ts`](vite.config.ts).
 
 - **Golden test:** the demo student on 2026-12-04 produces exactly the week-3 plan from the seed doc (NPTEL 1 h, JavaScript 3 h, notes-app milestone 2 3 h; Git skipped as it doesn't fit).
 - Scoring, gap ordering, opportunity eligibility/urgency (recurring never urgent), capacity never exceeded, carry once then shrink, lapsed weeks, swap, load-factor clamps, skill level-ups, project hand-off, freezes and streak resets, the 84-day heatmap, and a store that survives corrupt, old-version or blocked localStorage.

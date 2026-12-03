@@ -15,8 +15,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Fail on high or critical advisories in what ships to users (production dependencies).
-      - run: npm audit --omit=dev --audit-level=high
+      # Fail on high or critical advisories in any dependency, including dev and test tools.
+      - run: npm audit --audit-level=high
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run coverage   # all tests, with minimum coverage enforced
