@@ -16,7 +16,8 @@ Full design: [`docs/careeros-spec.md`](docs/careeros-spec.md) · seed data: [`do
 | **Gemini AI** | **Working on the live app.** `/api/explain` and `/api/coach` answer with `"source": "ai"` in about 1 s; a repeated question is served from the cache in about 0.6 s |
 | Tests | 289 of 289 pass in 34 files; coverage 96% of statements, 86% of branches (rules engine 98%, 100% of lines; server 100%) |
 | Typecheck, lint | Clean |
-| Dependencies | `npm audit`: 0 vulnerabilities |
+| Dependencies | `npm audit`: 0 vulnerabilities; `@google/genai` 3.7.0, Prettier 3.10.2 |
+| Repository | One branch, `main`, which is production |
 
 Try it yourself (the `source` field says whether Gemini or the rule-based fallback wrote the text):
 
@@ -38,6 +39,7 @@ In the app, AI text appears in the weekly **coach note** on the dashboard and be
 | Approach and logic | [Approach and decision logic](#approach-and-decision-logic) |
 | How the solution works | [How it works](#how-it-works) · [Demo walkthrough](#demo-walkthrough-demo1) |
 | Assumptions | [Assumptions](#assumptions) |
+| Tech stack | [Tech stack](#tech-stack) |
 | Code quality | Pure rules engine in [`src/core/`](src/core), strict TypeScript, ESLint (incl. `jsx-a11y`, no non-null assertions, no stray `console`), Prettier, small focused modules with doc comments, no inline styles, CI on every push |
 | Security | [Security](#security) · [How Gemini is used, and kept safe](#how-gemini-is-used-and-kept-safe) |
 | Efficiency | [Efficiency](#efficiency) |
@@ -241,6 +243,20 @@ Students already live in Google Calendar or their phone's calendar, so **Add to 
 | Each one-off deadline | all-day on the deadline, with a reminder 2 days before |
 
 Text is escaped and lines folded per the spec, every event has a stable UID (so re-importing updates rather than duplicates), and only `https` links from our own data are included. No server and no calendar permissions are needed.
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Front end | React 18, TypeScript 5.9 (strict), Vite 7, React Router 7, Phosphor Icons |
+| Rules engine | Plain TypeScript in [`src/core/`](src/core): pure functions, no framework |
+| 3D | Three.js 0.187, lazy-loaded after first paint |
+| Back end | Node 22, Express 5, zod 4, helmet 8, express-rate-limit 8 |
+| AI | Google Gemini through `@google/genai` 3.7 (Flash-Lite first, automatic failover) |
+| Storage | Browser `localStorage` only: no accounts, no database |
+| Hosting | Vercel (live: static client on the CDN, `/api` as a function); Dockerfile for Cloud Run |
+| Testing | Vitest 5 with V8 coverage, Testing Library, supertest, axe-core, jsdom |
+| Tooling | ESLint 9 (`jsx-a11y`, `typescript-eslint`), Prettier 3.10, GitHub Actions CI, CodeQL |
 
 ## How it works
 
