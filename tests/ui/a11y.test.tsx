@@ -13,6 +13,8 @@ const SCREENS: [string, string][] = [
   ['/portfolio', 'Ananya'],
   ['/settings', 'Your data, your choice'],
   ['/match', ''],
+  ['/roadmap', 'The road to Frontend Developer'],
+  ['/jobs', 'Get selected'],
 ];
 
 describe('accessibility (axe-core, WCAG 2.1 A/AA)', () => {

@@ -1,0 +1,120 @@
+/* Roadmap, professional identity and "get selected" pages. */
+
+.roadmap,
+.jobs {
+  display: grid;
+  gap: 32px;
+}
+.roadmap__whatif {
+  display: grid;
+  gap: 10px;
+}
+.roadmap__phase h2,
+.jobs h2 {
+  font-size: 1.5rem;
+  margin-bottom: 12px;
+}
+.roadmap__steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.roadmap__step {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 4px 14px;
+  align-items: baseline;
+  padding: 16px 18px;
+}
+.roadmap__step .kind {
+  grid-row: span 3;
+}
+.roadmap__title {
+  font-weight: 600;
+}
+.roadmap__step--apply {
+  border-color: var(--ember-line);
+}
+@media (max-width: 520px) {
+  .roadmap__step {
+    grid-template-columns: 1fr;
+  }
+  .roadmap__step .kind {
+    grid-row: auto;
+  }
+}
+
+.identity {
+  display: grid;
+  gap: 14px;
+}
+.identity__block {
+  display: grid;
+  gap: 8px;
+}
+.identity__text {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--r-tile);
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  white-space: pre-wrap;
+}
+.identity__bullets {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 6px;
+}
+
+.checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.checklist li {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  gap: 10px;
+  align-items: start;
+}
+.checklist__mark {
+  color: var(--faint);
+}
+.checklist li.is-done .checklist__mark {
+  color: var(--ember);
+}
+.stages {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 10px;
+}
+.star {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.star dt {
+  font-weight: 700;
+}
+.star dd {
+  margin: 0 0 6px;
+  color: var(--muted);
+}
+.prep-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--gap);
+}
+@media print {
+  .identity .btn {
+    display: none;
+  }
+}

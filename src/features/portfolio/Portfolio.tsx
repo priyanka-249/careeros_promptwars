@@ -3,6 +3,9 @@ import { useApp } from '../../state/AppContext';
 import { catalog } from '../../data';
 import { buildPortfolio } from '../../core/portfolio';
 import { formatShort } from '../../core/date';
+import { buildIdentity } from '../../core/identity';
+import { CopyButton } from '../../ui/CopyButton';
+import { Link } from 'react-router';
 
 /**
  * A printable summary built only from recorded evidence. "Print or save as PDF"
@@ -11,7 +14,8 @@ import { formatShort } from '../../core/date';
 export default function Portfolio() {
   const { state, today } = useApp();
   const p = useMemo(() => buildPortfolio(state, catalog, today), [state, today]);
-  if (!p) return null;
+  const id = useMemo(() => (p ? buildIdentity(p, catalog) : null), [p]);
+  if (!p || !id) return null;
   const yearLabel = ['1st', '2nd', '3rd', '4th'][p.year - 1] ?? `Year ${p.year}`;
 
   return (
@@ -32,6 +36,48 @@ export default function Portfolio() {
       <p className="muted portfolio__note">
         Everything here comes from what you did in CareerOS: quizzes passed, project steps finished and applications sent. Nothing is estimated.
       </p>
+
+      <section className="card identity" aria-labelledby="pf-identity">
+        <h2 id="pf-identity">Present yourself</h2>
+        <p className="faint">Ready-made text for LinkedIn and your resume, written only from what you have done. Copy it, then make it your own.</p>
+        <div className="identity__block">
+          <h3>LinkedIn headline</h3>
+          <p className="identity__text">{id.headline}</p>
+          <CopyButton text={id.headline} label="LinkedIn headline" />
+        </div>
+        <div className="identity__block">
+          <h3>About</h3>
+          <p className="identity__text">{id.about}</p>
+          <CopyButton text={id.about} label="About text" />
+        </div>
+        <div className="identity__block">
+          <h3>Resume bullets</h3>
+          {id.bullets.length ? (
+            <>
+              <ul className="identity__bullets">
+                {id.bullets.map((b) => (
+                  <li key={b}>{b}</li>
+                ))}
+              </ul>
+              <CopyButton text={id.bullets.map((b) => `• ${b}`).join('\n')} label="resume bullets" />
+            </>
+          ) : (
+            <p className="faint">Finish a project milestone or pass a quiz and your first bullet appears here.</p>
+          )}
+        </div>
+        {id.gaps.length > 0 && (
+          <div className="identity__block no-print">
+            <h3>Make it stronger</h3>
+            <ul className="identity__bullets">
+              {id.gaps.map((g) => (
+                <li key={g.text}>
+                  <Link to={g.to}>{g.text}</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
 
       <dl className="portfolio__stats">
         <div>

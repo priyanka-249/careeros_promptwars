@@ -2,7 +2,7 @@
 
 **A personal AI career companion that turns "I don't know what to do" into a weekly plan, and keeps adapting until the student gets there.**
 
-A 2nd-year B.Tech student answers a 2-minute quiz. CareerOS ranks 11 career roles for them, works out their skill gap, and plans each week: one skill to learn, one project step to build, and the deadline they can't miss, all sized to the hours they actually have. Every week they check in. Missed work comes back smaller instead of piling up, the load adjusts, and a weekly streak keeps them going. **Clear, tested rules decide what to do; Gemini explains why** in plain, personal language. The student accepts every plan change.
+A 2nd-year B.Tech student answers a 2-minute quiz. CareerOS ranks 11 career roles for them, works out their skill gap, and plans each week: one skill to learn, one project step to build, and the deadline they can't miss, all sized to the hours they actually have. Every week they check in. Missed work comes back smaller instead of piling up, the load adjusts, and a weekly streak keeps them going. **Clear, tested rules decide what to do; Gemini explains why** in plain, personal language. The student accepts every plan change. Beyond the week, CareerOS shows the **whole roadmap** to internship-ready with a date, writes their **LinkedIn headline and resume bullets** from what they actually did, and prepares them to **get selected**: a recruiter checklist, matching internships and interview answers built from their own projects.
 
 > **Live app: https://careeros-promptwars.vercel.app** · try the demo student at [`/home?demo=1`](https://careeros-promptwars.vercel.app/home?demo=1). No sign-up; it works in incognito.
 
@@ -12,21 +12,34 @@ Full design: [`docs/careeros-spec.md`](docs/careeros-spec.md) · seed data: [`do
 
 | Requirement / focus area | Where to look |
 |---|---|
-| Chosen vertical | [Vertical and persona](#vertical-and-persona) |
+| Chosen vertical | [Vertical and persona](#vertical-and-persona): all 8 blocks, mapped to code |
 | Approach and logic | [Approach and decision logic](#approach-and-decision-logic) |
 | How the solution works | [How it works](#how-it-works) · [Demo walkthrough](#demo-walkthrough-demo1) |
 | Assumptions | [Assumptions](#assumptions) |
 | Code quality | Pure rules engine in [`src/core/`](src/core), strict TypeScript, ESLint (incl. `jsx-a11y`), CI on every push |
 | Security | [Security](#security) · [How Gemini is used, and kept safe](#how-gemini-is-used-and-kept-safe) |
 | Efficiency | [Efficiency](#efficiency) |
-| Testing | [Testing](#testing): 172 tests across 23 files: rules, API, full student journeys in the UI, and axe-core accessibility checks on every screen; 95% statement coverage, with floors enforced in CI |
-| Accessibility | [Accessibility](#accessibility-target-wcag-21-aa): automated WCAG 2.1 AA checks (axe-core) on all 9 screens, larger-text setting |
+| Testing | [Testing](#testing): 198 tests across 25 files: rules, API, full student journeys in the UI, and axe-core accessibility checks on every screen; 95% statement coverage, with floors enforced in CI |
+| Accessibility | [Accessibility](#accessibility-target-wcag-21-aa): automated WCAG 2.1 AA checks (axe-core) on all 11 screens, larger-text setting |
 
 ## Vertical and persona
 
 - **Vertical:** CareerOS, the AI career agent.
 - **Persona:** a 2nd-year B.Tech student at ACE Engineering College, Hyderabad. They know their branch but not the next step.
-- **Blocks covered:** 1 Discover (light quiz), 3 Learn and upskill, 4 Build and showcase, 5 Opportunities, connected by 8 AI career agent, plus **streaks** for follow-through.
+- **All 8 blocks are covered**, each by tested rules in `src/core`:
+
+| Block | Question | Where in CareerOS |
+|---|---|---|
+| 1 Discover | Where should I start? | 2-minute quiz → 11 roles ranked with reasons, side-by-side comparison (`scoring.ts`) |
+| 2 Roadmap | What's next? | This week's plan (`planner.ts`) **and** the full roadmap to internship-ready with a date and a what-if slider (`roadmap.ts`, `/roadmap`) |
+| 3 Learn & Upskill | What should I learn? | Skill gap in prerequisite order with free resources, skill quizzes, question of the day (`gap.ts`, `quiz.ts`) |
+| 4 Build & Showcase | What can I create? | Projects matched to the gap, milestone by milestone; evidence-only portfolio (`planner.ts`, `portfolio.ts`) |
+| 5 Opportunities | Where can I participate? | Hackathons, contests, programs filtered by year, branch and skills, with countdowns (`opportunities.ts`) |
+| 6 Professional Identity | How do I present myself? | LinkedIn headline, About text and resume bullets written only from evidence, with Copy buttons (`identity.ts`, Portfolio) |
+| 7 Internships & Jobs | How do I get selected? | Selection checklist, matching internships, how selection works, STAR interview answers from the student's own work (`jobs.ts`, `/jobs`) |
+| 8 AI Career Agent | Make everything connected | One state drives every block; Gemini explains each decision and writes the weekly coach note; readiness names the biggest lift and links to it |
+
+Plus **streaks**, **exam weeks** and a **calendar export** for follow-through.
 
 ## The problem, in the student's words
 
@@ -163,6 +176,37 @@ Pick 15, 30, 60 or 120 minutes. Cards are added greedily in this order and never
 5. A slice of the open build task (≤ 90 min)
 6. Any other open apply task (15 min)
 
+### Roadmap (`roadmap.ts`)
+
+The weekly plan answers "what now?"; the roadmap answers "what's the whole path, and when will I be ready?". It replays the planner's own rules over a simulated profile:
+
+| Rule | Detail |
+|---|---|
+| Learn steps | one level at a time, in gap order (ready first, bigger gap first); a blocked skill pulls its prerequisite in first ("Comes first: React builds on it") |
+| Build steps | the rest of the active project, then projects chosen by `pickProject` until **2** are finished |
+| Order | learn and build alternate, as in the weekly plan, so a skill is used soon after it's learned; the last step is applying to internships |
+| Weeks | steps are laid onto weeks at the student's real pace (`capacityFor`: hours × load factor); exam weeks from Settings count as 1 h |
+| Phases | Next 4 weeks · Months 2 and 3 · After that |
+| What-if | a slider recomputes the date at 2–20 h a week ("14 h a week: ready 7 weeks sooner"). It explores only; the plan keeps the real hours |
+
+### Professional identity (`identity.ts`)
+
+| Output | Built from |
+|---|---|
+| LinkedIn headline | "Aspiring {role} \| {up to 3 proven skills} \| {year} {branch}", at most 120 characters (falls back to role and year) |
+| About | year, branch and goal; quiz-proven skills; finished and in-progress projects; best streak (each sentence only if true) |
+| Resume bullets | one per project with the skills it uses and the milestones done ("Building a … ; 2 of 4 milestones done"), quizzes passed, tasks and check-ins, applications |
+| Make it stronger | what's missing (a finished project, 2 proven skills, one application), each linked to where to fix it |
+
+### Get selected (`jobs.ts`)
+
+| Part | Rule |
+|---|---|
+| Checklist | a showable project (finished or 2+ milestones) · skills ≥ 70% of the levels the role needs · 2 role skills proven by quiz · resume text ready · 5 practice sessions · 1 application. Each unmet item links to where it's fixed |
+| Internships | internship listings that pass the eligibility rules, marked **eligible** or **stretch** with the skill to start first |
+| Stages | resume screen → online test → technical interview → HR, each linked to what in CareerOS prepares for it |
+| Interview | 3 common questions answered in STAR form from the student's own best project, weekly hours, streak and role choice |
+
 ### Calendar export (`calendar.ts`)
 
 Students already live in Google Calendar or their phone's calendar, so **Add to calendar** on the dashboard downloads an `.ics` file (RFC 5545) for the current week:
@@ -243,6 +287,9 @@ src/
     exams.ts            exam calendar
     portfolio.ts        evidence-only portfolio summary
     calendar.ts         .ics export of the week, exams and deadlines
+    roadmap.ts          full path to internship-ready, with dates
+    identity.ts         LinkedIn headline, About and resume bullets from evidence
+    jobs.ts             selection checklist, internships, STAR interview answers
     date.ts · lookup.ts · types.ts
   data/                 seed JSON (roles, skills, projects, opportunities,
                         onboarding-quiz, skill-questions) and the demo student
@@ -266,6 +313,7 @@ tests/
   server/models.test.ts model ranking, thinking settings, safe error logging
   ui/flows.test.tsx     feature flows in jsdom (Testing Library)
   ui/journeys.test.tsx  onboarding, check-in, exam week, quiz, lapse and reset end to end
+  core/roadmap.test.ts, core/identity-jobs.test.ts  blocks 2, 6 and 7
   helpers.ts            shared fixtures
 ```
 
@@ -283,7 +331,7 @@ tests/
 
 ## Security
 
-- `GEMINI_API_KEY` is read only in [`server/lib/gemini.ts`](server/lib/gemini.ts), from the environment (Secret Manager on Cloud Run). `.env` is git-ignored; [`.env.example`](.env.example) is committed. Raw Gemini errors are never forwarded, and a test asserts the key never appears in a response.
+- `GEMINI_API_KEY` is read only in [`server/lib/gemini.ts`](server/lib/gemini.ts), from the environment (a Vercel environment variable, or Secret Manager on Cloud Run). `.env` is git-ignored; [`.env.example`](.env.example) is committed. Raw Gemini errors are never forwarded, and a test asserts the key never appears in a response.
 - `helmet` with a strict CSP: `default-src 'self'`, `script-src 'self'` (no inline scripts), styles and fonts only from `fonts.googleapis.com` / `fonts.gstatic.com`, `frame-ancestors 'none'`.
 - `express.json({ limit: '10kb' })` → **413** when exceeded. zod `.strict()` schemas cap every string at 200 chars and every array at 10 items → **400** with a generic message.
 - `express-rate-limit`: 20 requests/min per IP on `/api/*` (`trust proxy` set for Cloud Run). The counter is kept in memory, so on Vercel it applies per function instance; for a larger launch, add a Vercel Firewall rate-limit rule or a shared store (for example Redis) as well.
@@ -291,7 +339,7 @@ tests/
 - Model output is rendered as **text only**. ESLint forbids `dangerouslySetInnerHTML`. Resource links come only from `src/data`, never from model output.
 - No accounts, no server-side storage, no logging of request bodies. Students can export or delete everything from Settings.
 - On Vercel, the same CSP and security headers are set in [`vercel.json`](vercel.json) for the static files, and `/api` runs the same Express app with helmet, rate limiting and zod. `.vercelignore` keeps `.env` out of uploads.
-- **Automated checks:** CI fails on any high or critical advisory in production dependencies (`npm audit --omit=dev`; currently 0). [CodeQL](.github/workflows/codeql.yml) scans the code on every push and weekly, and [Dependabot](.github/dependabot.yml) opens weekly update PRs for npm packages and GitHub Actions.
+- **Automated checks:** CI fails on any high or critical advisory in production dependencies (`npm audit --omit=dev`; currently 0). [CodeQL](.github/workflows/codeql.yml) scans the code on every push and weekly. Dependencies are updated by hand rather than by a bot, because the challenge allows only one branch and update bots open a branch per update.
 
 ## Efficiency
 
@@ -313,7 +361,7 @@ tests/
 - **Text size:** body text follows the browser's own font size (no fixed `px`), and **Settings → Text size → Larger** scales every `rem`-based size by 12.5%.
 - Reduced motion (system setting **or** the Settings override) stops all animation, tilt and parallax, and renders the constellation as a single static frame.
 - Text contrast ≥ 4.5:1 on every surface. Touch targets ≥ 44 px (buttons, tabs, check-in choices and segmented controls). Single-column layout under 768 px with 16 px gutters and no horizontal scroll.
-- **Automated checks:** every screen (landing, onboarding, match, dashboard, practice, skills, opportunities, portfolio, settings) is rendered in tests and scanned with **axe-core** against WCAG 2.1 A/AA rules; any violation fails CI. Colour contrast needs a real layout engine, so it is checked by hand. ESLint's `jsx-a11y` plugin checks JSX on every lint run.
+- **Automated checks:** every screen (landing, onboarding, match, dashboard, roadmap, practice, skills, opportunities, portfolio, get selected, settings) is rendered in tests and scanned with **axe-core** against WCAG 2.1 A/AA rules; any violation fails CI. Colour contrast needs a real layout engine, so it is checked by hand. ESLint's `jsx-a11y` plugin checks JSX on every lint run.
 
 ## Testing
 
@@ -323,7 +371,7 @@ npm run coverage    # the same, with coverage floors (CI runs this)
 npm run typecheck && npm run lint
 ```
 
-Current status: **172 tests in 23 files pass**. Typecheck and lint are clean. Coverage over **all** app code (`src/`, `shared/` and `server/`, UI included) is about 95% of statements, 87% of branches and 86% of functions; the rules engine is above 98%. CI fails if coverage drops below the floors in [`vite.config.ts`](vite.config.ts).
+Current status: **198 tests in 25 files pass**. Typecheck and lint are clean. Coverage over **all** app code (`src/`, `shared/` and `server/`, UI included) is about 95% of statements, 86% of branches and 86% of functions; the rules engine is above 98%. CI fails if coverage drops below the floors in [`vite.config.ts`](vite.config.ts).
 
 - **Golden test:** the demo student on 2026-12-04 produces exactly the week-3 plan from the seed doc (NPTEL 1 h, JavaScript 3 h, notes-app milestone 2 3 h; Git skipped as it doesn't fit).
 - Scoring, gap ordering, opportunity eligibility/urgency (recurring never urgent), capacity never exceeded, carry once then shrink, lapsed weeks, swap, load-factor clamps, skill level-ups, project hand-off, freezes and streak resets, the 84-day heatmap, and a store that survives corrupt, old-version or blocked localStorage.
@@ -331,8 +379,10 @@ Current status: **172 tests in 23 files pass**. Typecheck and lint are clean. Co
 - Exam week: one task of at most 1 h, a closing deadline kept first, otherwise the first task sliced; the streak paused (no freeze spent, even unchecked); the load untouched at check-in and lapse; back to normal hours after. Role comparison: factor points add up to the score, and the strongest role per row is marked (none on a tie).
 - Server (supertest, Gemini injected as a fake): health 200, invalid body 400, oversized body 413, malformed JSON 400, Gemini failure → 200 with fallback and no key leak, timeout fallback, caching, rate limiting.
 - Exam calendar: valid, unique, future dates only (max 10); the first exam inside a week is found, and dates outside it are ignored. Portfolio: null without a profile, verified and self-rated skills kept apart, only real project progress, only applications marked done. Old saves without exam dates load with an empty list.
+- **Roadmap:** every skill gap closed one level at a time with no level skipped; prerequisites first (JavaScript to Comfortable before React and TypeScript); the active project continues from its next milestone, then projects until 2 are done; the last step is applying; weeks never go backwards and the hours always fit; more hours means sooner and fewer means later; exam weeks count as 1 h; a student who already meets the role has only the apply step.
+- **Identity and get selected:** headline from role and proven skills within 120 characters; a new student gets no invented bullets or claims; "finished" only for finished projects; a 6-item checklist marked from evidence only; internships only; STAR answers built from the student's own project.
 - **Student journeys (jsdom):** onboarding validates each step and lands on ranked matches with only the first name saved; check-in marks the week, shows what changed, and Accept starts the next week; ticking exam week shrinks the plan to one task; a 5/5 JavaScript quiz verifies the skill and raises its level; a week left open 14+ days lapses with a notice; Reset deletes the profile and the demo copy after a confirm step that takes focus.
-- **UI (jsdom + Testing Library):** axe-core finds no WCAG 2.1 A/AA violations on any screen; one `h1`, skip link and landmarks; page titles per route; Larger text applies and is saved; **Add to calendar** downloads a valid `.ics`; **Why?** toggles `aria-expanded` and falls back to rule-based text when the AI is offline; ticking a task updates the hours; opportunity tabs follow the ARIA arrow-key pattern; screens needing a plan redirect a new student.
+- **UI (jsdom + Testing Library):** axe-core finds no WCAG 2.1 A/AA violations on any of the 11 screens; the roadmap slider announces the new date; Copy puts the headline on the clipboard and confirms it; checklist links go to the right screen; one `h1`, skip link and landmarks; page titles per route; Larger text applies and is saved; **Add to calendar** downloads a valid `.ics`; **Why?** toggles `aria-expanded` and falls back to rule-based text when the AI is offline; ticking a task updates the hours; opportunity tabs follow the ARIA arrow-key pattern; screens needing a plan redirect a new student.
 - **Gemini client (fake SDK):** no key → rule-based; `GEMINI_MODEL` used as is; otherwise the best Flash model is picked; 404, 429 and 503 move to the next model and the working one is remembered; other errors (bad key) are not retried; a rejected thinking setting is retried once without it; the key is sent only in a header.
 - **Calendar:** well-formed CRLF output, open tasks only, future exams and deadlines with a 2-day reminder, stable UIDs, non-https links dropped, escaping that can't inject properties, and 75-octet line folding that never splits a character.
 - GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs a production dependency audit, typecheck, lint, all tests with coverage floors, and the build on every push.
@@ -386,7 +436,9 @@ The Cloud Run service account needs the *Secret Manager Secret Accessor* role on
 5. Click **Simulate next week** again: Ananya has an exam on Mon 21 Dec (see **Settings → Exam dates**), so the check-in pre-ticks **Exams next week**. Open **Portfolio** to see her evidence-only summary, and try **Print or save as PDF**.
 6. Click **Add to calendar** to download this week, the exam and the NPTEL deadline as an `.ics` file for Google Calendar or your phone.
 7. Open **Practice** and take the JavaScript quiz: a pass verifies it and unlocks React and TypeScript in the Skills map. Answer the question of the day, and try "I have some free time" with 30 minutes.
-8. Open **Change goal** to see the **side-by-side** table of her top 3 roles. Visit **Opportunities** (eligible / stretch, filtered by year and branch, with countdowns) and **Skills** (the text version of the constellation).
+8. Open **Roadmap** to see all of Ananya's steps to internship-ready with a date, and drag the slider to 14 h a week to see it move weeks sooner.
+9. Open **Portfolio → Present yourself** for her LinkedIn headline, About and resume bullets (each with Copy), then **Get selected** for her recruiter checklist, internships and STAR interview answers.
+10. Open **Change goal** to see the **side-by-side** table of her top 3 roles. Visit **Opportunities** (eligible / stretch, filtered by year and branch, with countdowns) and **Skills** (the text version of the constellation).
 
 ## Assumptions
 
@@ -394,6 +446,8 @@ The Cloud Run service account needs the *Secret Manager Secret Accessor* role on
 - Data is stored **per browser** (localStorage). There are no accounts, and it works in incognito.
 - Skill levels are **self-reported**.
 - A finished learn task raises that skill by **one level**, and a finished (or shrunk) build task completes its milestone. Both are simplifications.
+- The **roadmap date is an estimate**: it assumes the planned hours get done, uses the same rules as the weekly plan, and is recomputed after every check-in. "Internship-ready" means every role skill at the needed level, 2 finished projects and applying, not a hiring guarantee.
+- Interview answers and resume text are **starting points built from recorded evidence**; students are told to say them in their own words. The 70% skills threshold and 2-project target in the checklist are our judgment of a credible intern profile, not an industry standard.
 - The cadence is **weekly**. A week can be checked in early; the next week starts on the check-in day.
 - The live app is on **Vercel** rather than Cloud Run (named in the spec): same Express app and headers, simpler to host. The Dockerfile and Cloud Run steps still work.
 - The Docker image uses Node 22 LTS, because Node 20 (named in the spec) reached end-of-life in April 2026.

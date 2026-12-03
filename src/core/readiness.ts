@@ -68,8 +68,8 @@ export function readiness(state: AppState, catalog: Catalog, bank: Question[], t
       weight: READINESS_WEIGHTS.skills,
       value: skills,
       detail: `${have} of ${need} levels`,
-      hint: 'Finish this week’s learn tasks.',
-      to: '/home',
+      hint: 'See the order to learn them in.',
+      to: '/roadmap',
     },
     {
       id: 'projects',

@@ -63,6 +63,32 @@ describe('user flows', () => {
     expect(tabs[0]!.tabIndex).toBe(-1);
   });
 
+  it('Roadmap: more hours a week brings the ready date forward, announced politely', async () => {
+    await renderApp('/roadmap');
+    const slider = screen.getByLabelText('Hours per week');
+    fireEvent.change(slider, { target: { value: '14' } });
+    const live = await screen.findByText(/sooner than your current pace/);
+    expect(live.closest('[aria-live="polite"]')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Next 4 weeks' })).toBeTruthy();
+  });
+
+  it('Portfolio: Copy puts the LinkedIn headline on the clipboard and confirms it', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    await renderApp('/portfolio');
+    fireEvent.click(screen.getByRole('button', { name: 'Copy LinkedIn headline' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/^Aspiring Frontend Developer/)));
+    expect(await screen.findByText('Copied.')).toBeTruthy();
+  });
+
+  it('Get selected: unfinished checklist items link to where to work on them', async () => {
+    await renderApp('/jobs');
+    const links = screen.getAllByRole('link', { name: /^Work on it/ });
+    expect(links.length).toBeGreaterThan(0);
+    fireEvent.click(links[0]!);
+    await waitFor(() => expect(window.location.pathname).not.toBe('/jobs'));
+  });
+
   it('screens that need a plan send a new student to the start', async () => {
     const { defaultState } = await import('../../src/state/store');
     await renderApp('/home', defaultState());

@@ -14,6 +14,8 @@ const Settings = lazyRoute(() => import('./features/settings/Settings'));
 const Practice = lazyRoute(() => import('./features/practice/Practice'));
 const QuizRunner = lazyRoute(() => import('./features/practice/QuizRunner'));
 const Portfolio = lazyRoute(() => import('./features/portfolio/Portfolio'));
+const Roadmap = lazyRoute(() => import('./features/roadmap/Roadmap'));
+const Jobs = lazyRoute(() => import('./features/jobs/Jobs'));
 
 const TITLES: Record<string, string> = {
   '/': 'CareerOS: your weekly career companion',
@@ -24,6 +26,8 @@ const TITLES: Record<string, string> = {
   '/practice': 'Practice · CareerOS',
   '/opportunities': 'Opportunities · CareerOS',
   '/portfolio': 'Portfolio · CareerOS',
+  '/roadmap': 'Roadmap · CareerOS',
+  '/jobs': 'Get selected · CareerOS',
   '/settings': 'Settings · CareerOS',
 };
 
@@ -58,10 +62,12 @@ function Header() {
           {ready ? (
             <>
               <NavLink to="/home">This week</NavLink>
+              <NavLink to="/roadmap">Roadmap</NavLink>
               <NavLink to="/practice">Practice</NavLink>
               <NavLink to="/skills">Skills</NavLink>
               <NavLink to="/opportunities">Opportunities</NavLink>
               <NavLink to="/portfolio">Portfolio</NavLink>
+              <NavLink to="/jobs">Get selected</NavLink>
               <NavLink to="/settings">Settings</NavLink>
             </>
           ) : (
@@ -113,19 +119,21 @@ export default function App() {
       <main id="main" tabIndex={-1}>
         <Suspense fallback={<div className="page" aria-busy="true" />}>
           <RouteFrame>
-          <Routes>
-            <Route path="/" element={<Landing />} />
-            <Route path="/start" element={<Onboarding />} />
-            <Route path="/match" element={<RequireProfile><Match /></RequireProfile>} />
-            <Route path="/home" element={<RequirePlan><Dashboard /></RequirePlan>} />
-            <Route path="/skills" element={<RequirePlan><Skills /></RequirePlan>} />
-            <Route path="/opportunities" element={<RequirePlan><Opportunities /></RequirePlan>} />
-            <Route path="/practice" element={<RequirePlan><Practice /></RequirePlan>} />
-            <Route path="/practice/:skillId" element={<RequirePlan><QuizRunner /></RequirePlan>} />
-            <Route path="/portfolio" element={<RequirePlan><Portfolio /></RequirePlan>} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+            <Routes>
+              <Route path="/" element={<Landing />} />
+              <Route path="/start" element={<Onboarding />} />
+              <Route path="/match" element={<RequireProfile><Match /></RequireProfile>} />
+              <Route path="/home" element={<RequirePlan><Dashboard /></RequirePlan>} />
+              <Route path="/skills" element={<RequirePlan><Skills /></RequirePlan>} />
+              <Route path="/opportunities" element={<RequirePlan><Opportunities /></RequirePlan>} />
+              <Route path="/practice" element={<RequirePlan><Practice /></RequirePlan>} />
+              <Route path="/practice/:skillId" element={<RequirePlan><QuizRunner /></RequirePlan>} />
+              <Route path="/portfolio" element={<RequirePlan><Portfolio /></RequirePlan>} />
+              <Route path="/roadmap" element={<RequirePlan><Roadmap /></RequirePlan>} />
+              <Route path="/jobs" element={<RequirePlan><Jobs /></RequirePlan>} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
           </RouteFrame>
         </Suspense>
       </main>
