@@ -19,5 +19,5 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run typecheck
       - run: npm run lint
-      - run: npm test
+      - run: npm run coverage   # all tests, with minimum coverage enforced
       - run: npm run build

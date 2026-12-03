@@ -5,6 +5,7 @@
 export {
   ArrowRight,
   ArrowUpRight,
+  CalendarPlus,
   BookOpen,
   Check,
   CheckCircle,

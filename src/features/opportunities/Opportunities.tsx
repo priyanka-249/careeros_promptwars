@@ -102,7 +102,7 @@ export default function Opportunities() {
                       <span className="chip">{r.opp.type}</span>
                       <span className={`chip mono${r.urgency === 'closing-soon' ? ' chip--ember' : ''}`}>{daysLeftLabel(r)}</span>
                     </div>
-                    <h3 id={`o-${r.opp.id}`}>{r.opp.title}</h3>
+                    <h2 id={`o-${r.opp.id}`}>{r.opp.title}</h2>
                     <p className="faint">
                       {r.opp.org}
                       {r.dueDate && ` · ${r.oneOff ? 'closes' : 'next'} ${formatShort(r.dueDate)}`}

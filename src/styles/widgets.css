@@ -142,7 +142,7 @@
 .segmented__opt span {
   display: inline-flex;
   align-items: center;
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 16px;
   border-radius: var(--r-pill);
   font-family: var(--font-mono);

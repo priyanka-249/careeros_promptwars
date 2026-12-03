@@ -7,6 +7,7 @@
 }
 
 html {
+  font-size: 100%;
   -webkit-text-size-adjust: 100%;
   scrollbar-color: var(--surface-3) var(--bg);
 }
@@ -17,7 +18,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-body);
-  font-size: 16px;
+  font-size: 1rem; /* follows the browser text size */
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
@@ -138,4 +139,9 @@ select {
 }
 .skip-link:focus {
   top: 12px;
+}
+
+/* Settings → Text size → Larger: every rem-based size scales up by 12.5%. */
+html[data-text='large'] {
+  font-size: 112.5%;
 }

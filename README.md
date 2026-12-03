@@ -19,8 +19,8 @@ Full design: [`docs/careeros-spec.md`](docs/careeros-spec.md) · seed data: [`do
 | Code quality | Pure rules engine in [`src/core/`](src/core), strict TypeScript, ESLint (incl. `jsx-a11y`), CI on every push |
 | Security | [Security](#security) · [How Gemini is used, and kept safe](#how-gemini-is-used-and-kept-safe) |
 | Efficiency | [Efficiency](#efficiency) |
-| Testing | [Testing](#testing): 125 tests across 17 files, all passing |
-| Accessibility | [Accessibility](#accessibility-target-wcag-21-aa) |
+| Testing | [Testing](#testing): 172 tests across 23 files: rules, API, full student journeys in the UI, and axe-core accessibility checks on every screen; 95% statement coverage, with floors enforced in CI |
+| Accessibility | [Accessibility](#accessibility-target-wcag-21-aa): automated WCAG 2.1 AA checks (axe-core) on all 9 screens, larger-text setting |
 
 ## Vertical and persona
 
@@ -163,6 +163,19 @@ Pick 15, 30, 60 or 120 minutes. Cards are added greedily in this order and never
 5. A slice of the open build task (≤ 90 min)
 6. Any other open apply task (15 min)
 
+### Calendar export (`calendar.ts`)
+
+Students already live in Google Calendar or their phone's calendar, so **Add to calendar** on the dashboard downloads an `.ics` file (RFC 5545) for the current week:
+
+| Event | When |
+|---|---|
+| Each open task | all-day, across the week ("Learn: JavaScript (3 h)") |
+| Weekly check-in | the day the next week starts |
+| Each upcoming exam | all-day on the exam date |
+| Each one-off deadline | all-day on the deadline, with a reminder 2 days before |
+
+Text is escaped and lines folded per the spec, every event has a stable UID (so re-importing updates rather than duplicates), and only `https` links from our own data are included. No server and no calendar permissions are needed.
+
 ## How it works
 
 ```mermaid
@@ -174,7 +187,7 @@ flowchart LR
     UI --> Core
     UI <--> Store
   end
-  subgraph Run["Cloud Run container: Node 22 + Express 5"]
+  subgraph Run["Server: Node 22 + Express 5 (Vercel function or Cloud Run)"]
     Static["GET /*<br/>static app"]
     Guard["helmet CSP, rate limit,<br/>10 kB body cap, zod"]
     AI["POST /api/explain<br/>POST /api/coach"]
@@ -182,7 +195,7 @@ flowchart LR
     Guard --> AI
     AI <--> Cache
   end
-  Gemini["Gemini API<br/>key in Secret Manager"]
+  Gemini["Gemini API<br/>key in server env only"]
   UI -- "page load" --> Static
   UI -- "derived facts only, JSON" --> Guard
   AI -- "8 s timeout" --> Gemini
@@ -212,7 +225,9 @@ server/
   routes/ai.ts          POST /api/explain, POST /api/coach
   lib/gemini.ts         Gemini client with timeout and LRU cache
   lib/schemas.ts        zod request schemas
-  lib/prompts.ts        system prompts and fallbacks
+  lib/prompts.ts        system prompts, prompt builders, output tidying
+shared/
+  fallbacks.ts          rule-based text used when Gemini is unavailable (browser and server)
 src/
   core/                 pure rules engine (no React, DOM, network or clock)
     scoring.ts          role match and side-by-side breakdown
@@ -227,6 +242,7 @@ src/
     explain.ts          rule-based fallback explanations
     exams.ts            exam calendar
     portfolio.ts        evidence-only portfolio summary
+    calendar.ts         .ics export of the week, exams and deadlines
     date.ts · lookup.ts · types.ts
   data/                 seed JSON (roles, skills, projects, opportunities,
                         onboarding-quiz, skill-questions) and the demo student
@@ -235,7 +251,7 @@ src/
   features/             one folder per screen or card (landing, onboarding, match,
                         dashboard, coach, checkin, practice, portfolio, skills, opportunities, settings)
   three/                lazy-loaded 3D constellation and its pure layout model
-  ui/                   shared components, icons and pointer/scroll effects
+  ui/                   shared components, icons, file download and pointer/scroll effects
   styles/               index.css imports tokens → base → layout → components
                         → motion → pages/* → overrides, in cascade order
 api/index.js            Vercel serverless entry (same Express app, /api only)
@@ -244,7 +260,12 @@ tests/
   core/                 one test file per rules module
   data/catalog.test.ts  seed data integrity
   state/store.test.ts   storage migration and corruption handling
-  server/api.test.ts    HTTP API with a fake Gemini
+  server/api.test.ts    HTTP API with a fake Gemini, security headers
+  server/gemini-client.test.ts  model choice and fallback with a fake SDK
+  ui/a11y.test.tsx      axe-core WCAG 2.1 A/AA checks on every screen
+  server/models.test.ts model ranking, thinking settings, safe error logging
+  ui/flows.test.tsx     feature flows in jsdom (Testing Library)
+  ui/journeys.test.tsx  onboarding, check-in, exam week, quiz, lapse and reset end to end
   helpers.ts            shared fixtures
 ```
 
@@ -256,16 +277,17 @@ tests/
 | `POST /api/coach` | `{ name?, week, completion, streak, changes[], upcoming[] }` | weekly coach note, ≤ 80 words, with 1 tip |
 
 - **The rules have already decided.** The system prompt tells Gemini to explain and encourage, never to change the plan, and never to invent facts, links or dates.
-- **Prompt injection:** only derived facts and item titles from our own data reach the prompt, as a JSON `DATA:` block. The system prompt says to ignore instructions inside it. No free text typed by the student is sent except the optional first name.
+- **Prompt injection:** the app's own client sends only derived facts and item titles from our own data, plus the optional first name; no other text the student types is sent. On the server every field goes into the prompt as a JSON `DATA:` block, and the system prompt treats it as untrusted data and ignores instructions in it. The output is capped at 200 tokens and the word limit, and rendered as plain text, so even a hand-crafted request can only get a short, harmless paragraph back.
 - **Limits:** 8 s timeout, `maxOutputTokens: 200`, minimal thinking, output trimmed to the word cap, and a 200-entry in-memory LRU cache keyed by a SHA-256 of the request. The client caches AI text in state, so each explanation is generated once.
-- The model is set by `GEMINI_MODEL` and defaults to the `gemini-flash-latest` alias.
+- The model is set by `GEMINI_MODEL` and is optional: without it the server picks the newest Flash model this key can use, and on a 404, quota (429) or server error (500, 502, 503, 504) it tries up to four Flash and Flash-Lite models. Failures are logged only as a status and Google's status code (for example `HTTP 429 RESOURCE_EXHAUSTED`), never the error text.
 
 ## Security
 
 - `GEMINI_API_KEY` is read only in [`server/lib/gemini.ts`](server/lib/gemini.ts), from the environment (Secret Manager on Cloud Run). `.env` is git-ignored; [`.env.example`](.env.example) is committed. Raw Gemini errors are never forwarded, and a test asserts the key never appears in a response.
 - `helmet` with a strict CSP: `default-src 'self'`, `script-src 'self'` (no inline scripts), styles and fonts only from `fonts.googleapis.com` / `fonts.gstatic.com`, `frame-ancestors 'none'`.
 - `express.json({ limit: '10kb' })` → **413** when exceeded. zod `.strict()` schemas cap every string at 200 chars and every array at 10 items → **400** with a generic message.
-- `express-rate-limit`: 20 requests/min per IP on `/api/*` (`trust proxy` set for Cloud Run).
+- `express-rate-limit`: 20 requests/min per IP on `/api/*` (`trust proxy` set for Cloud Run). The counter is kept in memory, so on Vercel it applies per function instance; for a larger launch, add a Vercel Firewall rate-limit rule or a shared store (for example Redis) as well.
+- `Permissions-Policy` denies camera, microphone, geolocation, payment, USB and ad-topic tracking, and `/api` answers are sent with `Cache-Control: no-store`. A test keeps the Vercel headers and the Express headers in step.
 - Model output is rendered as **text only**. ESLint forbids `dangerouslySetInnerHTML`. Resource links come only from `src/data`, never from model output.
 - No accounts, no server-side storage, no logging of request bodies. Students can export or delete everything from Settings.
 - On Vercel, the same CSP and security headers are set in [`vercel.json`](vercel.json) for the static files, and `/api` runs the same Express app with helmet, rate limiting and zod. `.vercelignore` keeps `.env` out of uploads.
@@ -283,23 +305,25 @@ tests/
 ## Accessibility (target: WCAG 2.1 AA)
 
 - Skip link, `header` / `nav` / `main` landmarks, one `h1` per page, focus moved to `main` on route change, page titles per route.
-- Fully keyboard-operable. Quiz options are **real radio and checkbox inputs** styled as cards. The hours input is a labelled range slider. Visible 2 px ember focus ring everywhere.
+- Fully keyboard-operable. Quiz options are **real radio and checkbox inputs** styled as cards. The hours input is a labelled range slider. Visible 2 px ember focus ring on every interactive control (text inputs and selects included).
 - Check-in uses a native modal `<dialog>`: focus is contained, Esc closes it, and focus returns to the trigger.
 - `aria-live="polite"` for the coach message, "why?" explanations and check-in results.
 - The heatmap is one tab stop (roving tabindex, arrow keys), each day labelled "Mon 30 Nov: 2 tasks done". Opportunity tabs follow the ARIA tabs pattern.
 - The 3D canvas has `role="img"` with a generated summary, mirrored skill buttons for keyboard focus, and a "View as list" link to `/skills`, the full text equivalent.
+- **Text size:** body text follows the browser's own font size (no fixed `px`), and **Settings → Text size → Larger** scales every `rem`-based size by 12.5%.
 - Reduced motion (system setting **or** the Settings override) stops all animation, tilt and parallax, and renders the constellation as a single static frame.
-- Text contrast ≥ 4.5:1 on every surface. Touch targets ≥ 44 px. Single-column layout under 768 px with 16 px gutters and no horizontal scroll.
+- Text contrast ≥ 4.5:1 on every surface. Touch targets ≥ 44 px (buttons, tabs, check-in choices and segmented controls). Single-column layout under 768 px with 16 px gutters and no horizontal scroll.
+- **Automated checks:** every screen (landing, onboarding, match, dashboard, practice, skills, opportunities, portfolio, settings) is rendered in tests and scanned with **axe-core** against WCAG 2.1 A/AA rules; any violation fails CI. Colour contrast needs a real layout engine, so it is checked by hand. ESLint's `jsx-a11y` plugin checks JSX on every lint run.
 
 ## Testing
 
 ```bash
-npm test            # vitest: core rules, data validation, store, server
-npm run coverage    # coverage for src/core, src/state, server
+npm test            # vitest: core rules, data, store, server, UI flows and axe accessibility checks
+npm run coverage    # the same, with coverage floors (CI runs this)
 npm run typecheck && npm run lint
 ```
 
-Current status: **125 tests in 17 files pass**. Typecheck and lint are clean. Coverage over `src/core`, `src/state` and `server` is about 84% of statements, 89% of branches and 93% of functions.
+Current status: **172 tests in 23 files pass**. Typecheck and lint are clean. Coverage over **all** app code (`src/`, `shared/` and `server/`, UI included) is about 95% of statements, 87% of branches and 86% of functions; the rules engine is above 98%. CI fails if coverage drops below the floors in [`vite.config.ts`](vite.config.ts).
 
 - **Golden test:** the demo student on 2026-12-04 produces exactly the week-3 plan from the seed doc (NPTEL 1 h, JavaScript 3 h, notes-app milestone 2 3 h; Git skipped as it doesn't fit).
 - Scoring, gap ordering, opportunity eligibility/urgency (recurring never urgent), capacity never exceeded, carry once then shrink, lapsed weeks, swap, load-factor clamps, skill level-ups, project hand-off, freezes and streak resets, the 84-day heatmap, and a store that survives corrupt, old-version or blocked localStorage.
@@ -307,7 +331,11 @@ Current status: **125 tests in 17 files pass**. Typecheck and lint are clean. Co
 - Exam week: one task of at most 1 h, a closing deadline kept first, otherwise the first task sliced; the streak paused (no freeze spent, even unchecked); the load untouched at check-in and lapse; back to normal hours after. Role comparison: factor points add up to the score, and the strongest role per row is marked (none on a tie).
 - Server (supertest, Gemini injected as a fake): health 200, invalid body 400, oversized body 413, malformed JSON 400, Gemini failure → 200 with fallback and no key leak, timeout fallback, caching, rate limiting.
 - Exam calendar: valid, unique, future dates only (max 10); the first exam inside a week is found, and dates outside it are ignored. Portfolio: null without a profile, verified and self-rated skills kept apart, only real project progress, only applications marked done. Old saves without exam dates load with an empty list.
-- GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs a production dependency audit, typecheck, lint, test and build on every push.
+- **Student journeys (jsdom):** onboarding validates each step and lands on ranked matches with only the first name saved; check-in marks the week, shows what changed, and Accept starts the next week; ticking exam week shrinks the plan to one task; a 5/5 JavaScript quiz verifies the skill and raises its level; a week left open 14+ days lapses with a notice; Reset deletes the profile and the demo copy after a confirm step that takes focus.
+- **UI (jsdom + Testing Library):** axe-core finds no WCAG 2.1 A/AA violations on any screen; one `h1`, skip link and landmarks; page titles per route; Larger text applies and is saved; **Add to calendar** downloads a valid `.ics`; **Why?** toggles `aria-expanded` and falls back to rule-based text when the AI is offline; ticking a task updates the hours; opportunity tabs follow the ARIA arrow-key pattern; screens needing a plan redirect a new student.
+- **Gemini client (fake SDK):** no key → rule-based; `GEMINI_MODEL` used as is; otherwise the best Flash model is picked; 404, 429 and 503 move to the next model and the working one is remembered; other errors (bad key) are not retried; a rejected thinking setting is retried once without it; the key is sent only in a header.
+- **Calendar:** well-formed CRLF output, open tasks only, future exams and deadlines with a 2-day reminder, stable UIDs, non-https links dropped, escaping that can't inject properties, and 75-octet line folding that never splits a character.
+- GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs a production dependency audit, typecheck, lint, all tests with coverage floors, and the build on every push.
 
 ## Run locally
 
@@ -341,7 +369,7 @@ gcloud secrets versions add gemini-api-key --data-file=-
 
 gcloud run deploy careeros --source . --region asia-south1 \
   --allow-unauthenticated --max-instances 2 \
-  --set-env-vars GEMINI_MODEL=gemini-flash-latest \
+  --set-env-vars GEMINI_MODEL=gemini-3.5-flash-lite \
   --set-secrets GEMINI_API_KEY=gemini-api-key:latest
 
 curl https://<your-service>.run.app/api/health   # → {"ok":true}
@@ -356,8 +384,9 @@ The Cloud Run service account needs the *Secret Manager Secret Accessor* role on
 3. Click **Simulate next week**. Today jumps 7 days and the check-in opens. Mark NPTEL and JavaScript **Done** and the build **Missed**.
 4. See next week: the streak goes **2 → 3**, the missed build carries over (and would be halved if missed again), JavaScript reaching level 2 unlocks **React**, and every change is explained. Tick **Exams next week** to see the plan shrink to one 1 h task with the streak paused, then untick it. Swap a task if you like, then **Accept**. The JavaScript node brightens in the constellation and a new coach note appears.
 5. Click **Simulate next week** again: Ananya has an exam on Mon 21 Dec (see **Settings → Exam dates**), so the check-in pre-ticks **Exams next week**. Open **Portfolio** to see her evidence-only summary, and try **Print or save as PDF**.
-6. Open **Practice** and take the JavaScript quiz: a pass verifies it and unlocks React and TypeScript in the Skills map. Answer the question of the day, and try "I have some free time" with 30 minutes.
-7. Open **Change goal** to see the **side-by-side** table of her top 3 roles. Visit **Opportunities** (eligible / stretch, filtered by year and branch, with countdowns) and **Skills** (the text version of the constellation).
+6. Click **Add to calendar** to download this week, the exam and the NPTEL deadline as an `.ics` file for Google Calendar or your phone.
+7. Open **Practice** and take the JavaScript quiz: a pass verifies it and unlocks React and TypeScript in the Skills map. Answer the question of the day, and try "I have some free time" with 30 minutes.
+8. Open **Change goal** to see the **side-by-side** table of her top 3 roles. Visit **Opportunities** (eligible / stretch, filtered by year and branch, with countdowns) and **Skills** (the text version of the constellation).
 
 ## Assumptions
 

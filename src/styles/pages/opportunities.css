@@ -11,7 +11,7 @@
   border: 1px solid var(--line);
 }
 .tab {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 18px;
   border-radius: var(--r-pill);
   border: 0;
@@ -71,8 +71,10 @@
   gap: 8px;
   align-items: flex-start;
 }
-.opp h3 {
+.opp h2 {
   font-size: 1.15rem;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
 }
 .opp__foot {
   margin-top: auto;

@@ -1,4 +1,5 @@
 import type { CoachBody, ExplainBody } from './schemas.js';
+import { fallbackCoach, fallbackExplain } from '../../shared/fallbacks.js';
 
 export const SYSTEM_PROMPT = [
   'You are the voice of CareerOS: a friendly senior student at an Indian engineering college who mentors juniors.',
@@ -33,20 +34,9 @@ export function coachPrompt(body: CoachBody): string {
   ].join('\n');
 }
 
-// Deterministic fallbacks: built only from the rule reasons and changes.
-
-export function fallbackExplain(body: ExplainBody): string {
-  const parts = body.reasons.map((r) => r.replace(/\.$/, ''));
-  return parts.length ? `${parts.join('. ')}.` : `${body.item.title} follows from your profile and your plan.`;
-}
-
-export function fallbackCoach(body: CoachBody): string {
-  const hi = body.name ? `${body.name}, ` : '';
-  const change = body.changes[0] ?? 'Your plan is ready.';
-  const streak = body.streak > 0 ? ` Your streak is ${body.streak} week${body.streak === 1 ? '' : 's'}, so keep it going.` : '';
-  const tip = body.upcoming[0] ? ` Tip: start with "${body.upcoming[0]}" early in the week, while you're fresh.` : '';
-  return `${hi}week ${body.week} is set. ${change}${streak}${tip}`;
-}
+// Deterministic fallbacks come from the module the browser uses too, so both say the same thing.
+export const explainFallback = (body: ExplainBody): string => fallbackExplain(body.reasons, body.item.title);
+export const coachFallback = (body: CoachBody): string => fallbackCoach(body);
 
 /** Keep model output short and plain: collapse whitespace, drop markdown marks, cap words. */
 export function tidy(text: string, maxWords: number): string {

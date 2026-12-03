@@ -35,7 +35,7 @@ async function post(path: string, body: unknown): Promise<AiText | null> {
 }
 
 export async function explain(req: ExplainRequest): Promise<AiText> {
-  return (await post('/api/explain', req)) ?? { text: fallbackExplain(req.reasons), source: 'fallback' };
+  return (await post('/api/explain', req)) ?? { text: fallbackExplain(req.reasons, req.item.title), source: 'fallback' };
 }
 
 export async function coach(req: CoachRequest): Promise<AiText> {

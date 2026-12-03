@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultState, loadState, parseState, saveState, type KV } from '../../src/state/store';
+import { AI_CACHE_MAX, defaultState, loadState, parseState, saveState, trimAiCache, type KV } from '../../src/state/store';
 import { demoState } from '../../src/data/demo';
 
 function memory(initial: Record<string, string> = {}): KV & { data: Record<string, string> } {
@@ -74,7 +74,7 @@ describe('store', () => {
     void _s;
     const s = parseState(JSON.stringify(rest));
     expect(s.aiCache).toEqual({});
-    expect(s.settings).toEqual({ motion: 'system' });
+    expect(s.settings).toEqual({ motion: 'system', textSize: 'normal' });
   });
 
   it('keeps the exam-week flag and rejects a malformed one', () => {
@@ -91,5 +91,22 @@ describe('store', () => {
     expect(parseState(JSON.stringify(old)).examDates).toEqual([]);
     const messy = { ...demoState(), examDates: ['2026-12-21', 'soon', 42] };
     expect(parseState(JSON.stringify(messy)).examDates).toEqual(['2026-12-21']);
+  });
+});
+
+describe('AI text cache', () => {
+  it('keeps only string entries and at most AI_CACHE_MAX, newest kept', () => {
+    const big: Record<string, unknown> = { bad: 42, worse: { html: '<b>' } };
+    for (let i = 0; i < AI_CACHE_MAX + 20; i++) big[`k${i}`] = `text ${i}`;
+    const out = trimAiCache(big);
+    expect(Object.keys(out)).toHaveLength(AI_CACHE_MAX);
+    expect(out.bad).toBeUndefined();
+    expect(out[`k${AI_CACHE_MAX + 19}`]).toBe(`text ${AI_CACHE_MAX + 19}`);
+    expect(out.k0).toBeUndefined();
+  });
+
+  it('repairs a tampered cache when loading saved data', () => {
+    const s = parseState(JSON.stringify({ ...demoState(), aiCache: { a: 'ok', b: 7 } }));
+    expect(s.aiCache).toEqual({ a: 'ok' });
   });
 });

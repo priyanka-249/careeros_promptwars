@@ -111,6 +111,11 @@ export function AppProvider({ initial, children }: { initial: Boot; children: Re
     document.documentElement.dataset.motion = reducedMotion ? 'reduce' : 'full';
   }, [reducedMotion]);
 
+  const textSize = state.settings.textSize;
+  useEffect(() => {
+    document.documentElement.dataset.text = textSize;
+  }, [textSize]);
+
   // Persist every change (demo data under its own key, never over a real student's).
   useEffect(() => {
     saveState(browserStorage('local'), state, demo ? DEMO_KEY : STORAGE_KEY);
@@ -151,7 +156,9 @@ export function AppProvider({ initial, children }: { initial: Boot; children: Re
       setState(seededDemo());
       return;
     }
-    writeKey(local, STORAGE_KEY, null);
+    // "Delete everything" means everything CareerOS stored, the demo copy included.
+    for (const key of [STORAGE_KEY, DEMO_KEY, DEMO_TODAY_KEY]) writeKey(local, key, null);
+    writeKey(browserStorage('session'), MODE_KEY, null);
     setState(defaultState());
   }, [demo]);
 

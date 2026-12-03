@@ -23,8 +23,15 @@ export default defineConfig({
     proxy: { '/api': 'http://localhost:8080' },
   },
   test: {
-    include: ['tests/**/*.test.ts'],
+    include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'],
     environment: 'node',
-    coverage: { include: ['src/core/**', 'src/state/**', 'server/**'], reporter: ['text', 'text-summary'] },
+    coverage: {
+      include: ['src/**', 'server/**', 'shared/**'],
+      // Boot files and the WebGL scene (jsdom has no WebGL; its pure layout model is tested) are left out.
+      exclude: ['src/main.tsx', 'server/index.ts', 'src/three/Constellation.tsx', 'src/**/*.json'],
+      reporter: ['text', 'text-summary'],
+      // CI fails if coverage drops below these floors.
+      thresholds: { statements: 90, branches: 83, functions: 80, lines: 90, 'src/core/**': { statements: 95, branches: 85 } },
+    },
   },
 });

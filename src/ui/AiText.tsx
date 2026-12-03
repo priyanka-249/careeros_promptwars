@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useApp } from '../state/AppContext';
 import { explain, type AiText } from '../api/client';
 import { explainCacheKey, type ExplainRequest } from '../core/explain';
+import { trimAiCache } from '../state/store';
 
 /**
  * "Why this?" text from Gemini, fetched on first open. Real AI text is cached in
@@ -20,7 +21,7 @@ export function useExplanation(req: ExplainRequest) {
     setLoading(true);
     const res = await explain(req);
     setLoading(false);
-    if (res.source === 'ai') update((s) => ({ ...s, aiCache: { ...s.aiCache, [key]: res.text } }));
+    if (res.source === 'ai') update((s) => ({ ...s, aiCache: trimAiCache({ ...s.aiCache, [key]: res.text }) }));
     else setLocal(res);
   }, [cached, local, loading, req, key, update]);
 

@@ -38,6 +38,30 @@ describe('server', () => {
     expect(res.headers['x-powered-by']).toBeUndefined();
   });
 
+  it('denies device features and keeps API answers out of caches', async () => {
+    const res = await request(app(null)).post('/api/coach').send(coachBody);
+    expect(res.headers['permissions-policy']).toContain('camera=()');
+    expect(res.headers['permissions-policy']).toContain('geolocation=()');
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['x-frame-options']).toBe('DENY');
+  });
+
+  it('keeps vercel.json headers in step with the server', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { PERMISSIONS_POLICY } = await import('../../server/app');
+    const config = JSON.parse(readFileSync('vercel.json', 'utf8')) as { headers: { source: string; headers: { key: string; value: string }[] }[] };
+    const all = config.headers.find((h) => h.source === '/(.*)')!.headers;
+    const get = (k: string) => all.find((h) => h.key === k)?.value;
+    expect(get('Permissions-Policy')).toBe(PERMISSIONS_POLICY);
+    expect(get('X-Frame-Options')).toBe('DENY');
+    const csp = (await request(app(null)).get('/api/health')).headers['content-security-policy'] as string;
+    for (const directive of ["default-src 'self'", "script-src 'self'", "frame-ancestors 'none'", "object-src 'none'"]) {
+      expect(csp).toContain(directive);
+      expect(get('Content-Security-Policy')).toContain(directive);
+    }
+  });
+
   it('rejects an invalid body with 400 and no details', async () => {
     for (const body of [{}, { ...explainBody, kind: 'hack' }, { ...explainBody, reasons: Array(11).fill('x') }, { ...explainBody, extra: 1 }]) {
       const res = await request(app(null)).post('/api/explain').send(body);

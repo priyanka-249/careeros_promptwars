@@ -4,7 +4,6 @@ import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 /** Generates text for a prompt. Injected so tests never touch the network. */
 export type Generate = (systemInstruction: string, prompt: string, signal: AbortSignal) => Promise<string>;
 
-const DEFAULT_MODEL = 'gemini-flash-latest';
 export const TIMEOUT_MS = 8_000;
 const MAX_OUTPUT_TOKENS = 200;
 const CACHE_SIZE = 200;
@@ -14,21 +13,114 @@ export function geminiGenerator(env: NodeJS.ProcessEnv = process.env): Generate 
   const apiKey = env.GEMINI_API_KEY?.trim();
   if (!apiKey) return null;
   const ai = new GoogleGenAI({ apiKey });
-  const model = env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
-  return async (systemInstruction, prompt, signal) => {
+  // With no GEMINI_MODEL, the first call picks one from the models this key can use.
+  let model = env.GEMINI_MODEL?.trim() || '';
+  // Set when the model rejects our thinking setting; from then on we send none.
+  let useThinking = true;
+
+  const send = async (name: string, systemInstruction: string, prompt: string, signal: AbortSignal) => {
     const res = await ai.models.generateContent({
-      model,
+      model: name,
       contents: prompt,
-      config: {
-        systemInstruction,
-        maxOutputTokens: MAX_OUTPUT_TOKENS,
-        temperature: 0.6,
-        thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
-        abortSignal: signal,
-      },
+      config: { systemInstruction, maxOutputTokens: MAX_OUTPUT_TOKENS, temperature: 0.6, thinkingConfig: useThinking ? thinkingFor(name) : undefined, abortSignal: signal },
     });
     return res.text ?? '';
   };
+
+  // A 400 usually means this model doesn't accept our thinking setting: retry once without it.
+  const call = async (name: string, systemInstruction: string, prompt: string, signal: AbortSignal) => {
+    try {
+      return await send(name, systemInstruction, prompt, signal);
+    } catch (err) {
+      if (!useThinking || (err as { status?: unknown }).status !== 400 || !thinkingFor(name)) throw err;
+      useThinking = false;
+      console.warn(`[ai] ${name} rejected the thinking setting (${failureKind(err)}); retrying without it.`);
+      return send(name, systemInstruction, prompt, signal);
+    }
+  };
+
+  // Models to try when one is missing (404), out of quota (429) or overloaded (5xx).
+  // Filled once, from the models this key can actually use.
+  let fallbacks: string[] | null = null;
+  const nextModel = async (signal: AbortSignal) => {
+    if (!fallbacks) fallbacks = rankFlashModels(await listModels(apiKey, signal)).filter((m) => m !== model);
+    return fallbacks.shift();
+  };
+
+  return async (systemInstruction, prompt, signal) => {
+    if (!model) {
+      const first = await nextModel(signal);
+      if (!first) throw new Error('No Gemini Flash model is available for this key');
+      model = first;
+    }
+    for (;;) {
+      try {
+        return await call(model, systemInstruction, prompt, signal);
+      } catch (err) {
+        const status = (err as { status?: unknown }).status;
+        if (!RETRY_ON.has(status as number)) throw err;
+        const next = await nextModel(signal);
+        if (!next) throw err;
+        console.warn(`[ai] Model "${model}" failed with HTTP ${status}; trying "${next}". Set GEMINI_MODEL=${next} to skip this.`);
+        model = next;
+        useThinking = true;
+      }
+    }
+  };
+}
+
+/** Model names that support generateContent for this key (names only). */
+async function listModels(apiKey: string, signal: AbortSignal): Promise<string[]> {
+  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', {
+    headers: { 'x-goog-api-key': apiKey },
+    signal,
+  });
+  if (!res.ok) {
+    console.warn(`[ai] Model lookup failed: HTTP ${res.status}`);
+    return [];
+  }
+  const body = (await res.json()) as { models?: { name?: string; supportedGenerationMethods?: string[] }[] };
+  const names = (body.models ?? []).filter((m) => m.supportedGenerationMethods?.includes('generateContent')).map((m) => m.name ?? '');
+  // Model names are public, so they are safe to log; this helps pick GEMINI_MODEL by hand.
+  console.warn(`[ai] Models available for generateContent: ${names.map((n) => n.replace(/^models\//, '')).join(', ') || 'none'}`);
+  return names;
+}
+
+/** Statuses where another model may succeed: not found, quota exceeded, overloaded. */
+const RETRY_ON = new Set([404, 429, 500, 502, 503, 504]);
+
+/**
+ * Plain text Flash models to try, best first, at most four: the newest stable Flash, then the
+ * newest stable Flash-Lite (cheaper and usually less loaded), then the next of each.
+ * Previews are used only when no stable model exists. Image, audio, TTS and live variants are skipped.
+ */
+export function rankFlashModels(names: string[]): string[] {
+  const parsed = names
+    .map((n) => n.replace(/^models\//, ''))
+    .map((name) => {
+      const m = /^gemini-(\d+(?:\.\d+)?)-flash(-lite)?(-preview(?:-[\w-]+)?)?$/.exec(name);
+      return m ? { name, version: Number(m[1]), lite: !!m[2], preview: !!m[3] } : null;
+    })
+    .filter((x): x is { name: string; version: number; lite: boolean; preview: boolean } => x !== null);
+  const pool = parsed.some((x) => !x.preview) ? parsed.filter((x) => !x.preview) : parsed;
+  pool.sort((x, y) => y.version - x.version);
+  const flash = pool.filter((x) => !x.lite).map((x) => x.name);
+  const lite = pool.filter((x) => x.lite).map((x) => x.name);
+  const ranked: string[] = [];
+  for (let i = 0; ranked.length < 4 && (i < flash.length || i < lite.length); i++) {
+    const f = flash[i];
+    if (f) ranked.push(f);
+    const l = lite[i];
+    if (l && ranked.length < 4) ranked.push(l);
+  }
+  return ranked;
+}
+
+/** Keep thinking short: Gemini 3 takes a level, 2.5 Flash a token budget; others get the default. */
+export function thinkingFor(model: string): { thinkingLevel?: ThinkingLevel; thinkingBudget?: number } | undefined {
+  if (/^gemini-3/.test(model) || /latest$/.test(model)) return { thinkingLevel: ThinkingLevel.MINIMAL };
+  if (/^gemini-2\.5-flash/.test(model)) return { thinkingBudget: 0 };
+  return undefined;
 }
 
 /** A small LRU cache: Map keeps insertion order, so the first key is the oldest. */
@@ -68,6 +160,19 @@ export interface AiResult {
   source: 'ai' | 'fallback';
 }
 
+/**
+ * A safe one-line description of a failure for server logs: "timeout", "HTTP 429 RESOURCE_EXHAUSTED"
+ * or the error class name. Only the status number and Google's upper-case status code are kept, never
+ * free text, which could echo the request.
+ */
+export function failureKind(err: unknown): string {
+  if (err instanceof Error && err.message === 'timeout') return 'timeout';
+  const status = (err as { status?: unknown } | null)?.status;
+  if (typeof status !== 'number') return err instanceof Error ? err.name : 'unknown error';
+  const code = /"status"\s*:\s*"([A-Z_]{3,40})"/.exec(err instanceof Error ? err.message : '')?.[1];
+  return code ? `HTTP ${status} ${code}` : `HTTP ${status}`;
+}
+
 export interface AiService {
   run(cacheKey: string, prompt: string, fallback: string, tidy: (t: string) => string): Promise<AiResult>;
 }
@@ -93,8 +198,10 @@ export function createAiService(opts: { generate: Generate | null; system: strin
         if (!text) return { text: fallback, source: 'fallback' };
         cache.set(cacheKey, text);
         return { text, source: 'ai' };
-      } catch {
-        // Never forward the raw error (it may contain request details).
+      } catch (err) {
+        // Never forward or log the raw error (it may contain request details). Log only its kind
+        // and status code, so operators can tell a bad key from a quota limit or a timeout.
+        console.warn(`[ai] Gemini call failed: ${failureKind(err)}`);
         return { text: fallback, source: 'fallback' };
       } finally {
         clearTimeout(timer);

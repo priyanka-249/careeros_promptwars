@@ -33,7 +33,7 @@ export function defaultState(): AppState {
     dailyLog: [],
     aiCache: {},
     examDates: [],
-    settings: { motion: 'system' },
+    settings: { motion: 'system', textSize: 'normal' },
   };
 }
 
@@ -79,6 +79,15 @@ function isProfile(v: unknown): boolean {
   );
 }
 
+/** At most this many AI texts are kept in localStorage; the oldest go first. */
+export const AI_CACHE_MAX = 100;
+
+/** Keep only string entries, newest last, so a tampered or bloated cache can't break or fill storage. */
+export function trimAiCache(cache: Record<string, unknown>): Record<string, string> {
+  const entries = Object.entries(cache).filter((e): e is [string, string] => typeof e[1] === 'string');
+  return Object.fromEntries(entries.slice(-AI_CACHE_MAX));
+}
+
 /** Accept only a well-formed v1 state; anything else becomes the default. */
 export function parseState(raw: string | null): AppState {
   if (!raw) return defaultState();
@@ -93,13 +102,16 @@ export function parseState(raw: string | null): AppState {
     return {
       ...base,
       ...(v as unknown as AppState),
-      aiCache: isObj(v.aiCache) ? (v.aiCache as Record<string, string>) : {},
+      aiCache: isObj(v.aiCache) ? trimAiCache(v.aiCache) : {},
       // Fields added after v1 shipped: repair rather than reset, so no one loses their plan.
       verified: isObj(v.verified) ? (v.verified as Record<string, string>) : {},
       quizLog: Array.isArray(v.quizLog) ? (v.quizLog as AppState['quizLog']).filter((a) => isObj(a) && typeof a.skillId === 'string') : [],
       dailyLog: Array.isArray(v.dailyLog) ? (v.dailyLog as AppState['dailyLog']).filter((d) => isObj(d) && typeof d.date === 'string') : [],
       examDates: Array.isArray(v.examDates) ? v.examDates.filter((d): d is string => typeof d === 'string' && isISODate(d)) : [],
-      settings: isObj(v.settings) && v.settings.motion === 'reduce' ? { motion: 'reduce' } : { motion: 'system' },
+      settings: {
+        motion: isObj(v.settings) && v.settings.motion === 'reduce' ? 'reduce' : 'system',
+        textSize: isObj(v.settings) && v.settings.textSize === 'large' ? 'large' : 'normal',
+      },
     };
   } catch {
     return defaultState();

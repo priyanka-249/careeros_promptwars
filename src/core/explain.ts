@@ -42,18 +42,8 @@ export function explainRequest(kind: ExplainKind, summary: string, item: { id: s
   };
 }
 
-export function fallbackExplain(reasons: string[]): string {
-  const parts = reasons.filter(Boolean).map((r) => r.replace(/\.$/, ''));
-  return parts.length ? `${parts.join('. ')}.` : 'This follows from your profile and your plan.';
-}
-
-export function fallbackCoach(req: CoachRequest): string {
-  const hi = req.name ? `${req.name}, ` : '';
-  const change = req.changes[0] ?? 'Your plan is ready.';
-  const tip = req.upcoming[0] ? ` Tip: start with "${req.upcoming[0]}" early in the week, while you're fresh.` : '';
-  const streak = req.streak > 0 ? ` Your streak is ${req.streak} week${req.streak === 1 ? '' : 's'}, so keep it going.` : '';
-  return `${hi}week ${req.week} is set. ${change}${streak}${tip}`;
-}
+// The same fallback text the server uses (shared/fallbacks.ts).
+export { fallbackCoach, fallbackExplain } from '../../shared/fallbacks';
 
 export function explainCacheKey(req: ExplainRequest): string {
   return `explain:${req.kind}:${req.item.id}:${req.reasons.join('|')}`;

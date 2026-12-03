@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useApp } from '../../state/AppContext';
-import type { MotionPref } from '../../core/types';
+import type { MotionPref, TextSize } from '../../core/types';
 import { MAX_EXAM_DATES, normalizeExamDates } from '../../core/exams';
 import { formatShort, isISODate } from '../../core/date';
+import { downloadText } from '../../ui/download';
 
 export default function Settings() {
   const { state, update, demo, resetAll, exitDemo, today } = useApp();
@@ -20,15 +21,7 @@ export default function Settings() {
   }, [confirming]);
 
   function exportData() {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `careeros-${demo ? 'demo' : 'data'}.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    downloadText(`careeros-${demo ? 'demo' : 'data'}.json`, JSON.stringify(state, null, 2), 'application/json');
     setMessage('Your data was downloaded as a JSON file.');
   }
 
@@ -78,6 +71,23 @@ export default function Settings() {
           >
             <option value="system">Follow my device</option>
             <option value="reduce">Reduce motion</option>
+          </select>
+        </section>
+
+        <section className="card" aria-labelledby="text-title">
+          <h2 id="text-title">Text size</h2>
+          <p className="muted">Make all text bigger. Your browser&apos;s own text size setting is respected too.</p>
+          <label htmlFor="text-size" className="field-label">
+            Text
+          </label>
+          <select
+            id="text-size"
+            className="select"
+            value={state.settings.textSize}
+            onChange={(e) => update((s) => ({ ...s, settings: { ...s.settings, textSize: e.target.value as TextSize } }))}
+          >
+            <option value="normal">Normal</option>
+            <option value="large">Larger</option>
           </select>
         </section>
 

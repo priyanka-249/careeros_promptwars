@@ -121,7 +121,12 @@ export function CheckIn({ open, onClose, onAccepted }: Props) {
 
   const nextStreak = closed ? streakInfo(closed.weeks, closed.completionLog, today) : null;
   const grew = !!nextStreak && nextStreak.current > streakInfo(state.weeks, state.completionLog, today).current;
-  const canSwap = (id: string) => !!closed && !!proposal && swapTask(closed, proposal.week, id, catalog, today) !== proposal.week;
+  // Which tasks have a swap candidate: worked out once per proposal, not on every render.
+  const swappable = useMemo(() => {
+    if (!closed || !proposal) return new Set<string>();
+    return new Set(proposal.week.tasks.filter((t) => swapTask(closed, proposal.week, t.id, catalog, today) !== proposal.week).map((t) => t.id));
+  }, [closed, proposal, today]);
+  const canSwap = (id: string) => swappable.has(id);
 
   return (
     <dialog ref={ref} className="dialog" aria-labelledby="checkin-title">

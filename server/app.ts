@@ -7,6 +7,8 @@ import { createAiService, type Generate } from './lib/gemini.js';
 import { SYSTEM_PROMPT } from './lib/prompts.js';
 import { aiRouter } from './routes/ai.js';
 
+export const PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=(), browsing-topics=()';
+
 export interface AppOptions {
   generate: Generate | null;
   /** Built client to serve (dist/client). Skipped when missing, e.g. in dev. */
@@ -40,12 +42,23 @@ export function createApp(opts: AppOptions): express.Express {
         },
       },
       crossOriginEmbedderPolicy: false,
+      frameguard: { action: 'deny' }, // matches frame-ancestors 'none'
     }),
   );
+  // The app needs no device features: deny them all, so even injected code couldn't use them.
+  app.use((_req, res, next) => {
+    res.setHeader('Permissions-Policy', PERMISSIONS_POLICY);
+    next();
+  });
 
   const ai = createAiService({ generate: opts.generate, system: SYSTEM_PROMPT, timeoutMs: opts.timeoutMs });
 
   const api = express.Router();
+  // API answers are personal: never let a shared cache or the browser's back/forward cache keep them.
+  api.use((_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
   api.use(
     rateLimit({
       windowMs: 60_000,

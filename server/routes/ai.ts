@@ -2,7 +2,7 @@ import { Router } from 'express';
 import type { AiService } from '../lib/gemini.js';
 import { hashKey } from '../lib/gemini.js';
 import { coachSchema, explainSchema } from '../lib/schemas.js';
-import { coachPrompt, explainPrompt, fallbackCoach, fallbackExplain, tidy } from '../lib/prompts.js';
+import { coachFallback, coachPrompt, explainFallback, explainPrompt, tidy } from '../lib/prompts.js';
 
 export function aiRouter(ai: AiService): Router {
   const router = Router();
@@ -14,7 +14,7 @@ export function aiRouter(ai: AiService): Router {
       return;
     }
     const body = parsed.data;
-    const result = await ai.run(hashKey(['explain', body]), explainPrompt(body), fallbackExplain(body), (t) => tidy(t, 70));
+    const result = await ai.run(hashKey(['explain', body]), explainPrompt(body), explainFallback(body), (t) => tidy(t, 70));
     res.json(result);
   });
 
@@ -25,7 +25,7 @@ export function aiRouter(ai: AiService): Router {
       return;
     }
     const body = parsed.data;
-    const result = await ai.run(hashKey(['coach', body]), coachPrompt(body), fallbackCoach(body), (t) => tidy(t, 80));
+    const result = await ai.run(hashKey(['coach', body]), coachPrompt(body), coachFallback(body), (t) => tidy(t, 80));
     res.json(result);
   });
 

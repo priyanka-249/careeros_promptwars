@@ -17,7 +17,9 @@ import { QuickPlanCard } from './QuickPlanCard';
 import { ReadinessCard } from './ReadinessCard';
 import { DailyCard } from './DailyCard';
 import { CheckIn } from '../checkin/CheckIn';
-import { ArrowRight, ArrowUpRight } from '../../ui/icons';
+import { ArrowRight, ArrowUpRight, CalendarPlus } from '../../ui/icons';
+import { downloadText } from '../../ui/download';
+import { buildCalendar } from '../../core/calendar';
 import type { Week } from '../../core/types';
 
 export default function Dashboard() {
@@ -60,6 +62,12 @@ export default function Dashboard() {
   );
   const closeCheckIn = useCallback(() => setCheckInOpen(false), []);
 
+  function exportCalendar() {
+    const list = deadlines.filter((r) => r.dueDate).map((r) => ({ id: r.opp.id, title: r.opp.title, org: r.opp.org, date: r.dueDate!, url: r.opp.url }));
+    downloadText(`careeros-week-${week.index}.ics`, buildCalendar(week, list, state.examDates, today), 'text/calendar');
+    setAnnounce('Calendar file downloaded. Open it to add this week and your deadlines to your calendar.');
+  }
+
   return (
     <div className="page">
       <div className="page-head">
@@ -87,6 +95,9 @@ export default function Dashboard() {
           <Link to="/match" className="btn btn--ghost">
             Change goal
           </Link>
+          <button type="button" className="btn btn--ghost" onClick={exportCalendar}>
+            <CalendarPlus size={18} aria-hidden="true" /> Add to calendar
+          </button>
           <button type="button" className="btn btn--primary" onClick={() => setCheckInOpen(true)}>
             {due ? 'Check in now' : 'Check in'} <ArrowRight className="nudge" size={18} weight="bold" aria-hidden="true" />
           </button>

@@ -162,7 +162,7 @@
   background: transparent;
 }
 .btn--small {
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 14px;
   font-size: 0.86rem;
 }
@@ -237,7 +237,12 @@
 .select:focus {
   border-color: var(--ember);
   box-shadow: 0 0 0 4px var(--ember-soft);
-  outline: none;
+}
+/* Keyboard focus keeps the same 2 px ember ring as every other control. */
+.text-input:focus-visible,
+.select:focus-visible {
+  outline: 2px solid var(--ember);
+  outline-offset: 2px;
 }
 .select option {
   background: var(--surface-1);

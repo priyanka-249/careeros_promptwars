@@ -26,8 +26,8 @@ describe('AI payloads and fallbacks', () => {
   it('builds deterministic fallbacks', () => {
     expect(fallbackExplain(['Closes in 6 days.', 'You are eligible'])).toBe('Closes in 6 days. You are eligible.');
     expect(fallbackExplain([])).toMatch(/follows from your profile/);
-    const coach = fallbackCoach({ name: 'Ananya', week: 3, completion: 1, streak: 1, changes: ['Load stays at 7 h.'], upcoming: ['Learn JavaScript'] });
+    const coach = fallbackCoach({ name: 'Ananya', week: 3, streak: 1, changes: ['Load stays at 7 h.'], upcoming: ['Learn JavaScript'] });
     expect(coach).toBe('Ananya, week 3 is set. Load stays at 7 h. Your streak is 1 week, so keep it going. Tip: start with "Learn JavaScript" early in the week, while you\'re fresh.');
-    expect(fallbackCoach({ week: 1, completion: 0, streak: 0, changes: [], upcoming: [] })).toBe('week 1 is set. Your plan is ready.');
+    expect(fallbackCoach({ week: 1, streak: 0, changes: [], upcoming: [] })).toBe('week 1 is set. Your plan is ready.');
   });
 });

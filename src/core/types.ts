@@ -139,6 +139,7 @@ export interface DailyAnswer {
 }
 
 export type MotionPref = 'system' | 'reduce';
+export type TextSize = 'normal' | 'large';
 
 export interface AppState {
   version: 1;
@@ -162,5 +163,5 @@ export interface AppState {
   aiCache: Record<string, string>;
   /** Upcoming exam dates (ISO), so check-in can suggest an exam week. */
   examDates: string[];
-  settings: { motion: MotionPref };
+  settings: { motion: MotionPref; textSize: TextSize };
 }
