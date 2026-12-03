@@ -34,12 +34,15 @@ export default function Portfolio() {
       </div>
 
       <p className="muted portfolio__note">
-        Everything here comes from what you did in CareerOS: quizzes passed, project steps finished and applications sent. Nothing is estimated.
+        Everything here comes from what you did in CareerOS: quizzes passed, project steps finished and applications sent. Nothing is
+        estimated.
       </p>
 
       <section className="card identity" aria-labelledby="pf-identity">
         <h2 id="pf-identity">Present yourself</h2>
-        <p className="faint">Ready-made text for LinkedIn and your resume, written only from what you have done. Copy it, then make it your own.</p>
+        <p className="faint">
+          Ready-made text for LinkedIn and your resume, written only from what you have done. Copy it, then make it your own.
+        </p>
         <div className="identity__block">
           <h3>LinkedIn headline</h3>
           <p className="identity__text">{id.headline}</p>
@@ -117,10 +120,7 @@ export default function Portfolio() {
             {p.projects.map((pr) => (
               <li key={pr.id}>
                 <strong>{pr.title}</strong>
-                <span className="faint">
-                  {' '}
-                  · {pr.finished ? 'finished' : `${pr.done} of ${pr.total} milestones`}
-                </span>
+                <span className="faint"> · {pr.finished ? 'finished' : `${pr.done} of ${pr.total} milestones`}</span>
                 <ul>
                   {pr.milestones.map((m) => (
                     <li key={m}>{m}</li>

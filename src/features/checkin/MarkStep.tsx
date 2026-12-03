@@ -20,11 +20,11 @@ interface MarkStepProps {
 export function MarkStep({ tasks, statuses, onChange, completion, onSubmit }: MarkStepProps) {
   return (
     <form
+      className="stack-12"
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit();
       }}
-      style={{ display: 'grid', gap: 12 }}
     >
       <p className="muted">Be honest: the plan adapts either way, and missed work comes back smaller.</p>
       {tasks.map((t) => (
@@ -54,7 +54,7 @@ export function MarkStep({ tasks, statuses, onChange, completion, onSubmit }: Ma
       <p className="faint" aria-live="polite">
         That's {Math.round(completion * 100)}% of this week's hours{completion >= 0.5 ? ', enough to keep your streak.' : '.'}
       </p>
-      <div className="btn-row" style={{ justifyContent: 'flex-end' }}>
+      <div className="btn-row btn-row--end">
         <button type="submit" className="btn btn--primary">
           See next week
         </button>

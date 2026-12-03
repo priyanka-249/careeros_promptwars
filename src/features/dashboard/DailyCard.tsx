@@ -31,7 +31,7 @@ export function DailyCard({ className = '' }: { className?: string }) {
         label={skillName(catalog, question.skill)}
         locked={answered ? { correct: answered.correct } : undefined}
         onAnswered={(correct) => update((s) => answerDaily(s, today, correct))}
-        after={<p className="faint" style={{ marginTop: 8 }}>A new question unlocks tomorrow.</p>}
+        after={<p className="faint mt-8">A new question unlocks tomorrow.</p>}
       />
     </section>
   );

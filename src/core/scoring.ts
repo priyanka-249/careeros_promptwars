@@ -69,12 +69,7 @@ function roleFactors(profile: Profile, role: Role): RoleFactors {
 }
 
 function rawScore(f: RoleFactors): number {
-  return (
-    WEIGHTS.interest * f.interestFit +
-    WEIGHTS.headStart * f.headStart +
-    WEIGHTS.branch * f.branchFit +
-    WEIGHTS.values * f.valuesFit
-  );
+  return WEIGHTS.interest * f.interestFit + WEIGHTS.headStart * f.headStart + WEIGHTS.branch * f.branchFit + WEIGHTS.values * f.valuesFit;
 }
 
 function reasonsFor(profile: Profile, role: Role, f: RoleFactors): string[] {
@@ -89,11 +84,17 @@ function reasonsFor(profile: Profile, role: Role, f: RoleFactors): string[] {
     { weight: WEIGHTS.interest * f.interestFit, text: INTEREST_PHRASES[topInterest] },
     {
       weight: WEIGHTS.headStart * f.headStart,
-      text: started > 0 ? `You've already started ${started} of its ${role.skills.length} skills` : 'Every skill here is new, so you start fresh',
+      text:
+        started > 0
+          ? `You've already started ${started} of its ${role.skills.length} skills`
+          : 'Every skill here is new, so you start fresh',
     },
     {
       weight: WEIGHTS.branch * f.branchFit,
-      text: f.branchFit >= 0.8 ? `Your ${profile.branch} background fits ${area} work well` : `Your ${profile.branch} background fits ${area} work`,
+      text:
+        f.branchFit >= 0.8
+          ? `Your ${profile.branch} background fits ${area} work well`
+          : `Your ${profile.branch} background fits ${area} work`,
     },
     {
       weight: WEIGHTS.values * f.valuesFit,

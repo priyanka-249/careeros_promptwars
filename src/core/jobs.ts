@@ -40,7 +40,13 @@ export const SKILLS_READY_RATIO = 0.7;
 export const PRACTICE_TARGET = 5;
 
 /** The "get selected" plan for the target role: a readiness checklist, matching internships, STAR interview answers and quiz practice. Null without a profile or goal. */
-export function selectionPlan(state: AppState, catalog: Catalog, bank: Question[], portfolio: Portfolio, today: string): SelectionPlan | null {
+export function selectionPlan(
+  state: AppState,
+  catalog: Catalog,
+  bank: Question[],
+  portfolio: Portfolio,
+  today: string,
+): SelectionPlan | null {
   const profile = state.profile;
   const role = findRole(catalog, state.targetRoleId);
   if (!profile || !role) return null;
@@ -59,7 +65,11 @@ export function selectionPlan(state: AppState, catalog: Catalog, bank: Question[
       id: 'project',
       label: 'A project you can show',
       done: showable,
-      detail: best ? (best.finished ? `${best.title}: finished` : `${best.title}: ${best.done} of ${best.total} milestones`) : 'No project steps done yet',
+      detail: best
+        ? best.finished
+          ? `${best.title}: finished`
+          : `${best.title}: ${best.done} of ${best.total} milestones`
+        : 'No project steps done yet',
       to: '/home',
     },
     {
@@ -102,7 +112,13 @@ export function selectionPlan(state: AppState, catalog: Catalog, bank: Question[
   const internships = rankOpportunities(profile, catalog.opportunities, today).filter((r) => r.opp.type === 'internship');
 
   const streak = streakInfo(state.weeks, state.completionLog, today);
-  const skillsUsed = best ? role.skills.map((s) => s.id).filter((id) => levelOf(profile, id) > 0).slice(0, 3).map((id) => skillName(catalog, id)) : [];
+  const skillsUsed = best
+    ? role.skills
+        .map((s) => s.id)
+        .filter((id) => levelOf(profile, id) > 0)
+        .slice(0, 3)
+        .map((id) => skillName(catalog, id))
+    : [];
   const projectName = best ? `a ${best.title.toLowerCase()}` : 'a small project';
   const interview: StarAnswer[] = [
     {
@@ -112,13 +128,18 @@ export function selectionPlan(state: AppState, catalog: Catalog, bank: Question[
       action: best?.milestones.length
         ? `I finished: ${best.milestones.join('; ').toLowerCase()}${skillsUsed.length ? `, using ${skillsUsed.join(', ')}` : ''}.`
         : 'Describe the first milestone you finish here.',
-      result: best?.finished ? 'It is finished and I can show it working.' : best ? `${best.done} of ${best.total} milestones are done so far.` : 'Add the result once the first milestone is done.',
+      result: best?.finished
+        ? 'It is finished and I can show it working.'
+        : best
+          ? `${best.done} of ${best.total} milestones are done so far.`
+          : 'Add the result once the first milestone is done.',
     },
     {
       question: 'How do you manage your time with college and exams?',
       situation: `I have ${profile.hoursPerWeek} hours a week outside classes.`,
       task: 'Keep learning steadily without falling behind in exam weeks.',
-      action: 'I plan one learn, one build and one apply task a week, check in every week, and switch to a single small task in exam weeks.',
+      action:
+        'I plan one learn, one build and one apply task a week, check in every week, and switch to a single small task in exam weeks.',
       result: streak.best >= 2 ? `My best streak is ${streak.best} weeks in a row.` : 'I am building a weekly streak now.',
     },
     {

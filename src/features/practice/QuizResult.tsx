@@ -56,7 +56,7 @@ export function QuizResult({ name, outcome, score, total, resources, onRestart }
           {resultMessage(outcome)}
         </p>
         {!outcome.passed && resources.length > 0 && (
-          <ul className="resources" aria-label={`Free resources for ${name}`} style={{ justifyContent: 'center' }}>
+          <ul className="resources btn-row--center" aria-label={`Free resources for ${name}`}>
             {resources.map((r) => (
               <li key={r.url}>
                 <a href={r.url} target="_blank" rel="noopener noreferrer">
@@ -67,7 +67,7 @@ export function QuizResult({ name, outcome, score, total, resources, onRestart }
             ))}
           </ul>
         )}
-        <div className="btn-row" style={{ justifyContent: 'center' }}>
+        <div className="btn-row btn-row--center">
           <button type="button" className={`btn${outcome.passed ? '' : ' btn--primary'}`} onClick={onRestart}>
             {outcome.passed ? 'Take it again' : 'Retake now'}
           </button>

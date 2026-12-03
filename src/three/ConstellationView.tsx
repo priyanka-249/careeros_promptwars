@@ -21,7 +21,16 @@ function ConstellationPlaceholder({ model }: { model: ConstellationModel }) {
         </radialGradient>
       </defs>
       {[1.7, 2.5, 3.3].map((r) => (
-        <ellipse key={r} cx={W / 2} cy={H / 2} rx={r * s} ry={r * s * tilt} fill="none" stroke="rgba(239,231,218,0.14)" strokeDasharray="3 4" />
+        <ellipse
+          key={r}
+          cx={W / 2}
+          cy={H / 2}
+          rx={r * s}
+          ry={r * s * tilt}
+          fill="none"
+          stroke="rgba(239,231,218,0.14)"
+          strokeDasharray="3 4"
+        />
       ))}
       {model.links.map(([a, b]) => {
         const p = pos.get(a);
@@ -30,7 +39,8 @@ function ConstellationPlaceholder({ model }: { model: ConstellationModel }) {
       })}
       <circle cx={W / 2} cy={H / 2} r="46" fill="url(#ph-core)" />
       {model.nodes.map((n) => {
-        const p = pos.get(n.id)!;
+        const p = pos.get(n.id);
+        if (!p) return null;
         return (
           <circle
             key={n.id}

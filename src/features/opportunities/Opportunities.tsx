@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
-import { useApp } from '../../state/AppContext';
+import { useApp, useProfile } from '../../state/AppContext';
 import { catalog, questions } from '../../data';
 import { hasQuiz } from '../../core/quiz';
 import { Check, Target, XCircle } from '../../ui/icons';
@@ -17,7 +17,7 @@ const TYPES: (OpportunityType | 'all')[] = ['all', 'hackathon', 'internship', 'c
 
 export default function Opportunities() {
   const { state, update, today } = useApp();
-  const profile = state.profile!;
+  const profile = useProfile();
   const [tab, setTab] = useState<OppStatus>('eligible');
   const [type, setType] = useState<OpportunityType | 'all'>('all');
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -30,7 +30,9 @@ export default function Opportunities() {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     e.preventDefault();
     const next = (i + (e.key === 'ArrowRight' ? 1 : -1) + TABS.length) % TABS.length;
-    setTab(TABS[next]!.id);
+    const nextTab = TABS[next];
+    if (!nextTab) return;
+    setTab(nextTab.id);
     tabRefs.current[next]?.focus();
   };
 
@@ -46,8 +48,8 @@ export default function Opportunities() {
         <div>
           <h1>Hackathons, internships and more</h1>
           <p>
-            Filtered for a year {profile.year} {profile.branch} student. Eligible means you have every skill it asks for; stretch means you're missing
-            one.
+            Filtered for a year {profile.year} {profile.branch} student. Eligible means you have every skill it asks for; stretch means
+            you're missing one.
           </p>
         </div>
       </div>
@@ -119,7 +121,11 @@ export default function Opportunities() {
                               const missing = r.missing.includes(s);
                               return (
                                 <li key={s} className={`chip${missing ? ' chip--ember' : ' chip--bone'}`}>
-                                  {missing ? <XCircle size={13} aria-hidden="true" /> : <Check size={13} weight="bold" aria-hidden="true" />}
+                                  {missing ? (
+                                    <XCircle size={13} aria-hidden="true" />
+                                  ) : (
+                                    <Check size={13} weight="bold" aria-hidden="true" />
+                                  )}
                                   {skillName(catalog, s)}
                                   <span className="visually-hidden">{missing ? ' (not started)' : ' (you have it)'}</span>
                                 </li>
@@ -142,10 +148,15 @@ export default function Opportunities() {
                     )}
                     <p className="sample">Sample listing: check dates on the official site.</p>
                     <div className="opp__foot">
-                      <a href={r.opp.url} target="_blank" rel="noopener noreferrer" className="link-btn" style={{ paddingLeft: 0 }}>
+                      <a href={r.opp.url} target="_blank" rel="noopener noreferrer" className="link-btn pl-0">
                         Official site<span className="visually-hidden"> for {r.opp.title} (opens in a new tab)</span>
                       </a>
-                      <button type="button" className={`btn btn--small${isSaved ? ' btn--primary' : ''}`} aria-pressed={isSaved} onClick={() => toggleSave(r.opp.id)}>
+                      <button
+                        type="button"
+                        className={`btn btn--small${isSaved ? ' btn--primary' : ''}`}
+                        aria-pressed={isSaved}
+                        onClick={() => toggleSave(r.opp.id)}
+                      >
                         {isSaved ? 'Saved' : 'Save'}
                         <span className="visually-hidden"> {r.opp.title}</span>
                       </button>

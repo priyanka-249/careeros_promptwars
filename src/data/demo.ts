@@ -5,7 +5,16 @@ import type { AppState, Task } from '../core/types';
 
 export const DEMO_TODAY = '2026-12-04';
 
-function task(id: string, kind: Task['kind'], refId: string, title: string, hours: number, status: Task['status'], reason: string, carriedOver = 0): Task {
+function task(
+  id: string,
+  kind: Task['kind'],
+  refId: string,
+  title: string,
+  hours: number,
+  status: Task['status'],
+  reason: string,
+  carriedOver = 0,
+): Task {
   return { id, kind, refId, title, hours, status, carriedOver, reason };
 }
 
@@ -34,7 +43,15 @@ export function demoState(): AppState {
         checkedIn: true,
         completion: 0.67,
         tasks: [
-          task('w1-build-notes-app#0', 'build', 'notes-app#0', 'Build: Layout and styling', 3, 'done', 'Next step in your project, Personal notes app with search'),
+          task(
+            'w1-build-notes-app#0',
+            'build',
+            'notes-app#0',
+            'Build: Layout and styling',
+            3,
+            'done',
+            'Next step in your project, Personal notes app with search',
+          ),
           task('w1-learn-html', 'learn', 'html', 'Learn HTML', 1, 'done', 'Quick win before CSS'),
           task('w1-learn-css', 'learn', 'css', 'Learn CSS', 2, 'missed', 'Next ready skill for Frontend Developer'),
         ],
@@ -48,7 +65,15 @@ export function demoState(): AppState {
         tasks: [
           task('w2-learn-css', 'learn', 'css', 'Learn CSS', 2, 'done', 'Carried over from last week', 1),
           task('w2-learn-js', 'learn', 'js', 'Learn JavaScript', 3, 'done', 'Biggest gap for Frontend Developer'),
-          task('w2-apply-gdg-event', 'apply', 'gdg-event', 'Apply: GDG community tech event, Hyderabad', 1, 'done', "Closes in 18 days and you're eligible"),
+          task(
+            'w2-apply-gdg-event',
+            'apply',
+            'gdg-event',
+            'Apply: GDG community tech event, Hyderabad',
+            1,
+            'done',
+            "Closes in 18 days and you're eligible",
+          ),
         ],
       },
     ],

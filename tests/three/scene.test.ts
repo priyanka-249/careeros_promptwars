@@ -1,11 +1,29 @@
 // @vitest-environment jsdom
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { addCore, addLinks, addNodes, addOrbitRings, addStarfield, applyRatio, glowTexture, nodeLabel, type Disposable } from '../../src/three/scene';
+import {
+  addCore,
+  addLinks,
+  addNodes,
+  addOrbitRings,
+  addStarfield,
+  applyRatio,
+  glowTexture,
+  nodeLabel,
+  type Disposable,
+} from '../../src/three/scene';
 import type { CNode } from '../../src/three/constellationModel';
 
-const node = (id: string, ratio: number, x: number, z: number): CNode =>
-  ({ id, name: id.toUpperCase(), level: 1, need: 2, ratio, x, z, ring: 1 });
+const node = (id: string, ratio: number, x: number, z: number): CNode => ({
+  id,
+  name: id.toUpperCase(),
+  level: 1,
+  need: 2,
+  ratio,
+  x,
+  z,
+  ring: 1,
+});
 const nodes = [node('html', 1, 2, 0), node('css', 0, 0, 2), node('js', 0.5, 3, 0)];
 
 // jsdom has no 2D canvas; glowTexture must cope with a null context.
@@ -26,7 +44,15 @@ describe('constellation scene builders', () => {
     const glow = addCore(world, tex, disposables);
     addOrbitRings(world, nodes, disposables);
     const handles = addNodes(world, nodes, tex, disposables);
-    addLinks(world, [['html', 'css'], ['html', 'missing']], handles, disposables);
+    addLinks(
+      world,
+      [
+        ['html', 'css'],
+        ['html', 'missing'],
+      ],
+      handles,
+      disposables,
+    );
 
     expect(glow).toBeInstanceOf(THREE.Sprite);
     expect(handles.size).toBe(3);

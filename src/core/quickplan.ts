@@ -28,7 +28,13 @@ const LEARN_CAP = 60;
 const BUILD_CAP = 90;
 
 /** Fills a short free slot (in minutes) with the most useful cards: an urgent deadline, the daily question, a quiz, then this week's learn and build work. Returns leftover minutes. */
-export function quickPlan(state: AppState, catalog: Catalog, bank: Question[], minutes: number, today: string): { cards: QuickCard[]; spare: number } {
+export function quickPlan(
+  state: AppState,
+  catalog: Catalog,
+  bank: Question[],
+  minutes: number,
+  today: string,
+): { cards: QuickCard[]; spare: number } {
   const cards: QuickCard[] = [];
   let left = minutes;
   const week = state.weeks[state.weeks.length - 1];
@@ -54,7 +60,14 @@ export function quickPlan(state: AppState, catalog: Catalog, bank: Question[], m
 
   // 2. The daily question: two minutes, keeps the daily streak alive.
   if (!answeredToday(state, today)) {
-    add({ id: 'daily', kind: 'daily', title: 'Answer today’s question', minutes: DAILY_MIN, reason: 'Keeps your daily streak going', href: '/home#daily' });
+    add({
+      id: 'daily',
+      kind: 'daily',
+      title: 'Answer today’s question',
+      minutes: DAILY_MIN,
+      reason: 'Keeps your daily streak going',
+      href: '/home#daily',
+    });
   }
 
   // 3. One skill quiz that could prove a level.

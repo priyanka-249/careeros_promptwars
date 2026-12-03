@@ -59,7 +59,15 @@ describe('calendar export', () => {
   });
 
   it('drops non-https links and past deadlines', () => {
-    const out = buildCalendar(week, [{ ...deadline, url: 'javascript:alert(1)' }, { ...deadline, id: 'old', date: '2026-01-01' }], [], '2026-12-04');
+    const out = buildCalendar(
+      week,
+      [
+        { ...deadline, url: 'javascript:alert(1)' },
+        { ...deadline, id: 'old', date: '2026-01-01' },
+      ],
+      [],
+      '2026-12-04',
+    );
     expect(out).not.toContain('URL:');
     expect(out).not.toContain('deadline-old');
   });

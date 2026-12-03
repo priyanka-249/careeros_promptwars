@@ -30,12 +30,7 @@ export function setTaskDone(state: AppState, taskIdToSet: string, done: boolean,
  * Close the current week with the student's statuses and adapt:
  * load factor, skill levels, project progress, freezes.
  */
-export function applyCheckIn(
-  state: AppState,
-  statuses: Record<string, TaskStatus>,
-  catalog: Catalog,
-  today: string,
-): AppState {
+export function applyCheckIn(state: AppState, statuses: Record<string, TaskStatus>, catalog: Catalog, today: string): AppState {
   const week = state.weeks[state.weeks.length - 1];
   if (!week || week.checkedIn || !state.profile) return state;
   const role = findRole(catalog, state.targetRoleId);

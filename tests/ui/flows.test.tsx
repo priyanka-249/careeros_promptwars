@@ -49,7 +49,13 @@ describe('user flows', () => {
     const meter = within(week).getByLabelText(/hours done/);
     expect(meter.getAttribute('aria-label')).toMatch(/^0 of/);
     fireEvent.click(within(week).getAllByRole('checkbox')[0]!);
-    await waitFor(() => expect(within(week).getByLabelText(/hours done/).getAttribute('aria-label')).not.toMatch(/^0 of/));
+    await waitFor(() =>
+      expect(
+        within(week)
+          .getByLabelText(/hours done/)
+          .getAttribute('aria-label'),
+      ).not.toMatch(/^0 of/),
+    );
   });
 
   it('opportunity tabs follow the ARIA tabs keyboard pattern', async () => {

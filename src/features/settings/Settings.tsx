@@ -94,14 +94,22 @@ export default function Settings() {
         <section className="card" aria-labelledby="exams-title">
           <h2 id="exams-title">Exam dates</h2>
           <p className="muted">
-            Add your exams once. When a week with an exam comes up, check-in suggests an exam week: one small task, and your streak is paused.
+            Add your exams once. When a week with an exam comes up, check-in suggests an exam week: one small task, and your streak is
+            paused.
           </p>
           <form className="exam-form" onSubmit={addExam}>
             <label htmlFor="exam-date" className="field-label">
               Exam date
             </label>
             <div className="btn-row">
-              <input id="exam-date" type="date" className="select" min={today} value={examInput} onChange={(e) => setExamInput(e.target.value)} />
+              <input
+                id="exam-date"
+                type="date"
+                className="select"
+                min={today}
+                value={examInput}
+                onChange={(e) => setExamInput(e.target.value)}
+              />
               <button type="submit" className="btn" disabled={!examInput || exams.length >= MAX_EXAM_DATES}>
                 Add exam
               </button>
@@ -148,7 +156,9 @@ export default function Settings() {
         <section className="card" aria-labelledby="reset-title">
           <h2 id="reset-title">{demo ? 'Restart the demo' : 'Reset all data'}</h2>
           <p className="muted">
-            {demo ? 'Go back to Ananya at week 3. Your own saved data is not touched.' : 'Permanently delete your profile, plan and streak from this browser.'}
+            {demo
+              ? 'Go back to Ananya at week 3. Your own saved data is not touched.'
+              : 'Permanently delete your profile, plan and streak from this browser.'}
           </p>
           <div className="btn-row">
             {!confirming ? (

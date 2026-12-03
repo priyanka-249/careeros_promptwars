@@ -47,9 +47,21 @@ describe('scoreRoles', () => {
       values: [],
     };
     // 0.2·headStart + 0.2·branchFit is 0.3 for both, so the totals tie exactly.
-    const slow: Role = { ...base, id: 'slow', title: 'Slow', branchFit: { CSE: 1 }, skills: [{ id: 'html', need: 2 }, { id: 'react', need: 2 }] };
+    const slow: Role = {
+      ...base,
+      id: 'slow',
+      title: 'Slow',
+      branchFit: { CSE: 1 },
+      skills: [
+        { id: 'html', need: 2 },
+        { id: 'react', need: 2 },
+      ],
+    };
     const quick: Role = { ...base, id: 'quick', title: 'Quick', branchFit: { CSE: 0.5 }, skills: [{ id: 'html', need: 2 }] };
-    const profile = makeProfile({ skills: { html: 2 }, interests: { visual: 1, systems: 0, data: 0, hardware: 0, security: 0, people: 0 } });
+    const profile = makeProfile({
+      skills: { html: 2 },
+      interests: { visual: 1, systems: 0, data: 0, hardware: 0, security: 0, people: 0 },
+    });
     const ranked = rankAllRoles(profile, [slow, quick]);
     expect(ranked[0]?.score).toBe(ranked[1]?.score);
     expect(ranked.map((r) => r.role.id)).toEqual(['quick', 'slow']);

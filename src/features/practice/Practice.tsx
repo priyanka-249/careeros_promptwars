@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router';
-import { useApp } from '../../state/AppContext';
+import { useApp, usePlan } from '../../state/AppContext';
 import { catalog, questions } from '../../data';
-import { findRole, LEVEL_LABELS, levelOf, skillName } from '../../core/lookup';
+import { LEVEL_LABELS, levelOf, skillName } from '../../core/lookup';
 import { dailyStreak, onCooldown, QUIZ_MAX_LEVEL, quizSkills } from '../../core/quiz';
 import { formatShort } from '../../core/date';
 import { ArrowRight, CheckCircle, Lightning, Trophy } from '../../ui/icons';
@@ -20,8 +20,7 @@ function Pips({ level, max = 3 }: { level: Level; max?: number }) {
 
 export default function Practice() {
   const { state, today } = useApp();
-  const profile = state.profile!;
-  const role = findRole(catalog, state.targetRoleId)!;
+  const { profile, role } = usePlan();
 
   const { mine, others } = useMemo(() => {
     const available = quizSkills(questions);
@@ -72,8 +71,8 @@ export default function Practice() {
         <div>
           <h1>Don't just claim a skill. Prove it.</h1>
           <p>
-            Five quick questions per skill. Score 4 or more to verify it: a pass can lift a skill to Comfortable, which unlocks what depends on it in
-            your plan. Strong still comes from building.
+            Five quick questions per skill. Score 4 or more to verify it: a pass can lift a skill to Comfortable, which unlocks what depends
+            on it in your plan. Strong still comes from building.
           </p>
         </div>
       </div>
@@ -97,7 +96,7 @@ export default function Practice() {
         </div>
       </dl>
 
-      <section aria-labelledby="mine-title" style={{ marginTop: 32 }}>
+      <section aria-labelledby="mine-title" className="mt-32">
         <h2 id="mine-title" className="section-title">
           For {role.title}
         </h2>
@@ -109,7 +108,7 @@ export default function Practice() {
       </section>
 
       {others.length > 0 && (
-        <section aria-labelledby="others-title" style={{ marginTop: 40 }}>
+        <section aria-labelledby="others-title" className="mt-40">
           <h2 id="others-title" className="section-title">
             Other skills
           </h2>

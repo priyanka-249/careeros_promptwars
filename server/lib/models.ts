@@ -45,9 +45,7 @@ function parseFlashModel(name: string): ParsedModel | null {
  * variants are skipped.
  */
 export function rankFlashModels(names: string[]): string[] {
-  const parsed = names
-    .map((n) => parseFlashModel(n.replace(/^models\//, '')))
-    .filter((x): x is ParsedModel => x !== null);
+  const parsed = names.map((n) => parseFlashModel(n.replace(/^models\//, ''))).filter((x): x is ParsedModel => x !== null);
   const pool = parsed.some((x) => !x.preview) ? parsed.filter((x) => !x.preview) : parsed;
   pool.sort((x, y) => y.version - x.version);
   const flash = pool.filter((x) => !x.lite).map((x) => x.name);

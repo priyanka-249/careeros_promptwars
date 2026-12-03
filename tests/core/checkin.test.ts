@@ -15,7 +15,12 @@ describe('applyCheckIn', () => {
 
   it('computes hours-weighted completion with partial as half', () => {
     const s = start();
-    const after = applyCheckIn(s, { 'w3-apply-nptel-jan': 'done', 'w3-learn-js': 'partial', 'w3-build-notes-app#1': 'missed' }, catalog, '2026-12-11');
+    const after = applyCheckIn(
+      s,
+      { 'w3-apply-nptel-jan': 'done', 'w3-learn-js': 'partial', 'w3-build-notes-app#1': 'missed' },
+      catalog,
+      '2026-12-11',
+    );
     expect(after.weeks.at(-1)).toMatchObject({ checkedIn: true, completion: 0.36 });
     expect(weekCompletion([])).toBe(0);
   });

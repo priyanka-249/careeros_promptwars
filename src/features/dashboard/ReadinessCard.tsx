@@ -28,7 +28,7 @@ export function ReadinessCard({ className = '' }: { className?: string }) {
           <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
             <circle cx={size / 2} cy={size / 2} r={rad} fill="none" stroke="rgba(255,245,230,0.08)" strokeWidth="9" />
             <circle
-              className="ring__arc"
+              className="ring__arc ring-progress"
               cx={size / 2}
               cy={size / 2}
               r={rad}
@@ -38,7 +38,6 @@ export function ReadinessCard({ className = '' }: { className?: string }) {
               strokeLinecap="round"
               strokeDasharray={`${(r.score / 100) * c} ${c}`}
               transform={`rotate(-90 ${size / 2} ${size / 2})`}
-              style={{ transition: 'stroke-dasharray 900ms var(--ease-out)' }}
             />
             <defs>
               <linearGradient id="ready-g" x1="0" y1="0" x2="1" y2="1">

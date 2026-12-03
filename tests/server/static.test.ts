@@ -59,7 +59,10 @@ describe('serving the built client', () => {
 
 describe('error handler', () => {
   it('turns malformed JSON into a generic 400', async () => {
-    const res = await request(createApp({ generate: null })).post('/api/explain').set('Content-Type', 'application/json').send('{bad');
+    const res = await request(createApp({ generate: null }))
+      .post('/api/explain')
+      .set('Content-Type', 'application/json')
+      .send('{bad');
     expect(res.status).toBe(400);
     expect(res.body).toEqual({ error: 'Invalid request' });
   });

@@ -17,11 +17,21 @@ class NoopObserver {
   }
 }
 
+// jsdom has no WebGL, so the 3D view throws on purpose and its error boundary shows the SVG
+// fallback. React still reports that expected error on window: keep it out of the test output.
+const ignoreExpectedWebGLError = (e: ErrorEvent) => {
+  if (/WebGL unavailable/.test(e.message)) e.preventDefault();
+};
+
 beforeEach(() => {
+  window.addEventListener('error', ignoreExpectedWebGLError);
   vi.stubGlobal('IntersectionObserver', NoopObserver);
   vi.stubGlobal('ResizeObserver', NoopObserver);
   // The AI endpoints are unavailable in tests: every AI text must fall back to the rules.
-  vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.reject(new Error('offline'))),
+  );
   window.scrollTo = () => {};
   window.matchMedia = ((query: string) => ({
     matches: false,
@@ -49,6 +59,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  window.removeEventListener('error', ignoreExpectedWebGLError);
   cleanup();
   vi.unstubAllGlobals();
 });

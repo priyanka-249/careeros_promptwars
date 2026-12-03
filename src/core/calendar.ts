@@ -43,7 +43,16 @@ export function foldLine(line: string): string {
 
 const compact = (iso: string) => iso.replace(/-/g, '');
 
-function allDayEvent(opts: { uid: string; stamp: string; start: string; end: string; summary: string; description: string; url?: string; alarmDays?: number }): string[] {
+function allDayEvent(opts: {
+  uid: string;
+  stamp: string;
+  start: string;
+  end: string;
+  summary: string;
+  description: string;
+  url?: string;
+  alarmDays?: number;
+}): string[] {
   const lines = [
     'BEGIN:VEVENT',
     `UID:${opts.uid}@careeros`,
@@ -69,7 +78,14 @@ function allDayEvent(opts: { uid: string; stamp: string; start: string; end: str
  */
 export function buildCalendar(week: Week, deadlines: CalendarDeadline[], examDates: string[], today: string): string {
   const weekEnd = addDays(week.start, 7);
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CareerOS//Weekly plan//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:CareerOS'];
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//CareerOS//Weekly plan//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'X-WR-CALNAME:CareerOS',
+  ];
 
   for (const t of week.tasks) {
     if (t.status === 'done') continue;
@@ -98,7 +114,16 @@ export function buildCalendar(week: Week, deadlines: CalendarDeadline[], examDat
 
   for (const date of examDates) {
     if (date < today) continue;
-    lines.push(...allDayEvent({ uid: `exam-${date}`, stamp: today, start: date, end: addDays(date, 1), summary: 'Exam', description: 'Added in CareerOS. That week is planned as an exam week.' }));
+    lines.push(
+      ...allDayEvent({
+        uid: `exam-${date}`,
+        stamp: today,
+        start: date,
+        end: addDays(date, 1),
+        summary: 'Exam',
+        description: 'Added in CareerOS. That week is planned as an exam week.',
+      }),
+    );
   }
 
   for (const d of deadlines) {

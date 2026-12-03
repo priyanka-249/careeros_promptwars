@@ -48,7 +48,8 @@ describe('onboarding draft', () => {
 });
 
 describe('screen messages', () => {
-  const outcome = (over: Partial<QuizOutcome>): QuizOutcome => ({ passed: true, levelBefore: 1, levelAfter: 1, onCooldown: false, ...over }) as QuizOutcome;
+  const outcome = (over: Partial<QuizOutcome>): QuizOutcome =>
+    ({ passed: true, levelBefore: 1, levelAfter: 1, onCooldown: false, ...over }) as QuizOutcome;
 
   it('explains every quiz result', () => {
     expect(resultMessage(outcome({ passed: false }))).toMatch(/Nothing is lost/);
@@ -73,7 +74,15 @@ describe('screen messages', () => {
 });
 
 describe('loadMessage', () => {
-  const week = (over: Partial<Week>): Week => ({ index: 1, start: '2026-01-05', tasks: [], checkedIn: true, completion: 0.5, capacity: 6, ...over });
+  const week = (over: Partial<Week>): Week => ({
+    index: 1,
+    start: '2026-01-05',
+    tasks: [],
+    checkedIn: true,
+    completion: 0.5,
+    capacity: 6,
+    ...over,
+  });
 
   it('explains how last week changed this week', () => {
     expect(loadMessage(undefined, 6)).toMatch(/first week/);

@@ -63,7 +63,7 @@ export default function QuizRunner() {
     <div className="page">
       <div className="quiz">
         <div className="quiz__top">
-          <Link to="/practice" className="link-btn" style={{ paddingLeft: 0 }}>
+          <Link to="/practice" className="link-btn pl-0">
             ← All quizzes
           </Link>
           <p className="mono faint">
@@ -84,9 +84,10 @@ export default function QuizRunner() {
               onAnswered={(_, choice) => setAnswers((prev) => Object.assign([...prev], { [index]: choice }))}
               after={
                 answeredCurrent && (
-                  <div className="btn-row" style={{ marginTop: 14 }}>
+                  <div className="btn-row mt-14">
                     <button type="button" className="btn btn--primary" onClick={isLast ? finish : () => setIndex(index + 1)}>
-                      {isLast ? 'See my score' : 'Next question'} <ArrowRight className="nudge" size={18} weight="bold" aria-hidden="true" />
+                      {isLast ? 'See my score' : 'Next question'}{' '}
+                      <ArrowRight className="nudge" size={18} weight="bold" aria-hidden="true" />
                     </button>
                   </div>
                 )

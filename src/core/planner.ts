@@ -5,7 +5,19 @@ import type { AppState, Catalog, Profile, Role, Task, Week } from './types';
 import { skillGap } from './gap';
 import { THIS_MONTH_DAYS } from './opportunities';
 import { skillName } from './lookup';
-import { applyTask, buildTask, effectiveStatus, hoursLabel, learnTask, makeCtx, plural, shrink, stillValid, taskId, type Ctx } from './tasks';
+import {
+  applyTask,
+  buildTask,
+  effectiveStatus,
+  hoursLabel,
+  learnTask,
+  makeCtx,
+  plural,
+  shrink,
+  stillValid,
+  taskId,
+  type Ctx,
+} from './tasks';
 
 export { appliedOpportunities } from './tasks';
 
@@ -52,7 +64,11 @@ export function nextLoadFactor(loadFactor: number, completion: number): number {
  * years 1–2). Ties: overlap with all role skills, then lower difficulty, then data order.
  */
 export function pickProject(profile: Profile, role: Role, catalog: Catalog, exclude: string[] = []): string | null {
-  const topGap = new Set(skillGap(profile, role, catalog.skills).slice(0, 5).map((g) => g.skillId));
+  const topGap = new Set(
+    skillGap(profile, role, catalog.skills)
+      .slice(0, 5)
+      .map((g) => g.skillId),
+  );
   const roleSkills = new Set(role.skills.map((s) => s.id));
   let best: { id: string; key: [number, number, number] } | null = null;
   for (const p of catalog.projects) {
@@ -127,9 +143,15 @@ function carryOver(ctx: Ctx, prev: Week | undefined, draft: WeekDraft): void {
     const status = effectiveStatus(prev as Week, t);
     if ((status !== 'missed' && status !== 'partial') || !stillValid(ctx, t)) continue;
     const next: Task =
-      t.carriedOver === 0 ? { ...t, id: taskId(ctx.index, t.kind, t.refId), status: 'todo', carriedOver: 1, reason: 'Carried over from last week' } : shrink(ctx, t);
+      t.carriedOver === 0
+        ? { ...t, id: taskId(ctx.index, t.kind, t.refId), status: 'todo', carriedOver: 1, reason: 'Carried over from last week' }
+        : shrink(ctx, t);
     if (!draft.tryAdd(next, `${t.title} is paused, as it doesn't fit this week.`)) continue;
-    draft.changes.push(next.carriedOver === 1 ? `${t.title} carries over from last week.` : `${next.title} is now ${hoursLabel(next.hours)}, small enough to finish.`);
+    draft.changes.push(
+      next.carriedOver === 1
+        ? `${t.title} carries over from last week.`
+        : `${next.title} is now ${hoursLabel(next.hours)}, small enough to finish.`,
+    );
   }
 }
 
@@ -202,9 +224,7 @@ function examWeek(index: number, today: string, keep: Task | null, planned: numb
         : { ...keep, hours: EXAM_HOURS, title: `${keep.title} (exam-week slice)`, reason: 'A small slice, so exams come first' },
     );
   }
-  const changes = [
-    `Exam week: just ${hoursLabel(EXAM_HOURS)} planned, so you can focus on exams. Your streak is paused, not broken.`,
-  ];
+  const changes = [`Exam week: just ${hoursLabel(EXAM_HOURS)} planned, so you can focus on exams. Your streak is paused, not broken.`];
   const waiting = planned - tasks.length;
   if (waiting > 0) changes.push(`${plural(waiting, 'other task')} wait${waiting === 1 ? 's' : ''} until after exams.`);
   const week: Week = { index, start: today, tasks, checkedIn: false, completion: 0, capacity: EXAM_HOURS, exam: true };

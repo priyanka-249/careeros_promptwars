@@ -30,7 +30,11 @@ function Heatmap({ cells, today }: { cells: HeatCell[]; today: string }) {
 
   return (
     <div>
-      <div className="heatmap" role="group" aria-label={`Activity over the last 12 weeks: ${total} tasks done on ${days} days. Use arrow keys to move between days.`}>
+      <div
+        className="heatmap"
+        role="group"
+        aria-label={`Activity over the last 12 weeks: ${total} tasks done on ${days} days. Use arrow keys to move between days.`}
+      >
         {cells.map((c, i) => (
           <button
             key={c.date}

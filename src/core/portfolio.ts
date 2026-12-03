@@ -60,12 +60,27 @@ export function buildPortfolio(state: AppState, catalog: Catalog, today: string)
   const projects: PortfolioProject[] = [];
   for (const id of state.finishedProjects) {
     const p = findProject(catalog, id);
-    if (p) projects.push({ id, title: p.title, done: p.milestones.length, total: p.milestones.length, finished: true, milestones: p.milestones.map((m) => m.title) });
+    if (p)
+      projects.push({
+        id,
+        title: p.title,
+        done: p.milestones.length,
+        total: p.milestones.length,
+        finished: true,
+        milestones: p.milestones.map((m) => m.title),
+      });
   }
   const active = findProject(catalog, state.activeProjectId);
   if (active && state.nextMilestone > 0 && !state.finishedProjects.includes(active.id)) {
     const done = active.milestones.slice(0, state.nextMilestone);
-    projects.push({ id: active.id, title: active.title, done: done.length, total: active.milestones.length, finished: false, milestones: done.map((m) => m.title) });
+    projects.push({
+      id: active.id,
+      title: active.title,
+      done: done.length,
+      total: active.milestones.length,
+      finished: false,
+      milestones: done.map((m) => m.title),
+    });
   }
 
   const applications = [...appliedOpportunities(state.weeks)].flatMap((id) => {

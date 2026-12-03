@@ -55,12 +55,18 @@ export function buildIdentity(p: Portfolio, catalog: Catalog): Identity {
   }
   if (proven.length) bullets.push(`Passed CareerOS skill checks in ${list(proven)} (4 of 5 or better).`);
   if (p.bestStreak >= 2 || p.tasksDone >= 5)
-    bullets.push(`Completed ${p.tasksDone} planned learning and build tasks over ${p.weeksCheckedIn} weekly check-ins (best streak: ${p.bestStreak} weeks).`);
+    bullets.push(
+      `Completed ${p.tasksDone} planned learning and build tasks over ${p.weeksCheckedIn} weekly check-ins (best streak: ${p.bestStreak} weeks).`,
+    );
   if (p.applications.length) bullets.push(`Applied to ${list(p.applications.map((a) => a.title))}.`);
 
   const gaps: Identity['gaps'] = [];
   if (finished.length === 0) gaps.push({ text: 'Finish one project end to end: recruiters look for shipped work.', to: '/home' });
-  if (proven.length < 2) gaps.push({ text: `Pass ${2 - proven.length} more skill quiz${proven.length === 1 ? '' : 'zes'} so your skills are proven, not self-rated.`, to: '/practice' });
+  if (proven.length < 2)
+    gaps.push({
+      text: `Pass ${2 - proven.length} more skill quiz${proven.length === 1 ? '' : 'zes'} so your skills are proven, not self-rated.`,
+      to: '/practice',
+    });
   if (p.applications.length === 0) gaps.push({ text: 'Apply to one opportunity that fits you.', to: '/opportunities' });
 
   return { headline, about, bullets, gaps };

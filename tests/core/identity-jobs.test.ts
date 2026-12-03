@@ -20,7 +20,10 @@ describe('professional identity', () => {
   });
 
   it('uses only recorded evidence: nothing the student has not done', () => {
-    const fresh = buildIdentity(buildPortfolio(makeState({ profile: makeProfile({ skills: { html: 1 } }), activeProjectId: null }), catalog, DEMO_TODAY)!, catalog);
+    const fresh = buildIdentity(
+      buildPortfolio(makeState({ profile: makeProfile({ skills: { html: 1 } }), activeProjectId: null }), catalog, DEMO_TODAY)!,
+      catalog,
+    );
     expect(fresh.bullets).toEqual([]);
     expect(fresh.about).not.toMatch(/Built|proven|streak/);
     expect(fresh.gaps.map((g) => g.to)).toEqual(['/home', '/practice', '/opportunities']);

@@ -35,9 +35,7 @@ export function QuickPlanCard({ className = '' }: { className?: string }) {
       </fieldset>
 
       {plan.cards.length === 0 ? (
-        <p className="muted" style={{ marginTop: 16 }}>
-          Nothing left that fits in {label(minutes)}. Your week is in good shape.
-        </p>
+        <p className="muted mt-16">Nothing left that fits in {label(minutes)}. Your week is in good shape.</p>
       ) : (
         <ol className="quick__list" aria-live="polite">
           {plan.cards.map((c, i) => {
@@ -78,7 +76,7 @@ export function QuickPlanCard({ className = '' }: { className?: string }) {
           })}
         </ol>
       )}
-      {plan.spare > 0 && plan.cards.length > 0 && <p className="faint" style={{ marginTop: 10 }}>{plan.spare} min spare. Take a break, you earned it.</p>}
+      {plan.spare > 0 && plan.cards.length > 0 && <p className="faint mt-10">{plan.spare} min spare. Take a break, you earned it.</p>}
     </section>
   );
 }

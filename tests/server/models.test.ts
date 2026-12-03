@@ -3,7 +3,10 @@ import { failureKind, rankFlashModels, thinkingFor } from '../../server/lib/gemi
 
 describe('failureKind', () => {
   it('logs only the status and Google status code, never free text from the error', () => {
-    const err = Object.assign(new Error('{"error":{"code":429,"message":"quota for: secret student text","status":"RESOURCE_EXHAUSTED"}}'), { status: 429 });
+    const err = Object.assign(
+      new Error('{"error":{"code":429,"message":"quota for: secret student text","status":"RESOURCE_EXHAUSTED"}}'),
+      { status: 429 },
+    );
     expect(failureKind(err)).toBe('HTTP 429 RESOURCE_EXHAUSTED');
     expect(failureKind(Object.assign(new Error('plain text'), { status: 503 }))).toBe('HTTP 503');
     expect(failureKind(new Error('timeout'))).toBe('timeout');

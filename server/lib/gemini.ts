@@ -33,7 +33,13 @@ export function geminiGenerator(env: NodeJS.ProcessEnv = process.env, attemptMs 
     const res = await ai.models.generateContent({
       model: name,
       contents: prompt,
-      config: { systemInstruction, maxOutputTokens: MAX_OUTPUT_TOKENS, temperature: 0.6, thinkingConfig: useThinking ? thinkingFor(name) : undefined, abortSignal: signal },
+      config: {
+        systemInstruction,
+        maxOutputTokens: MAX_OUTPUT_TOKENS,
+        temperature: 0.6,
+        thinkingConfig: useThinking ? thinkingFor(name) : undefined,
+        abortSignal: signal,
+      },
     });
     return res.text ?? '';
   };
@@ -69,7 +75,11 @@ export function geminiGenerator(env: NodeJS.ProcessEnv = process.env, attemptMs 
       return await Promise.race([
         call(name, systemInstruction, prompt, own.signal),
         new Promise<never>((_, reject) =>
-          own.signal.addEventListener('abort', () => reject(signal.aborted ? new Error('timeout') : Object.assign(new Error('slow model'), { status: SLOW })), { once: true }),
+          own.signal.addEventListener(
+            'abort',
+            () => reject(signal.aborted ? new Error('timeout') : Object.assign(new Error('slow model'), { status: SLOW })),
+            { once: true },
+          ),
         ),
       ]);
     } finally {

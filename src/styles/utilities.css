@@ -1,0 +1,78 @@
+/*
+ * Small single-purpose classes for one-off spacing and alignment, so components
+ * never need inline styles. Loaded last so they win over component defaults.
+ */
+
+/* Vertical rhythm */
+.mt-8 {
+  margin-top: 8px;
+}
+.mt-10 {
+  margin-top: 10px;
+}
+.mt-12 {
+  margin-top: 12px;
+}
+.mt-14 {
+  margin-top: 14px;
+}
+.mt-16 {
+  margin-top: 16px;
+}
+.mt-32 {
+  margin-top: 32px;
+}
+.mt-40 {
+  margin-top: 40px;
+}
+.mb-10 {
+  margin-bottom: 10px;
+}
+.mb-12 {
+  margin-bottom: 12px;
+}
+.m-0 {
+  margin: 0;
+}
+.pt-12 {
+  padding-top: 12px;
+}
+.pl-0 {
+  padding-left: 0;
+}
+
+/* Lists without bullets or indent */
+.list-plain {
+  list-style: none;
+  padding: 0;
+}
+
+/* A note indented under a numbered step */
+.step-note {
+  padding: 0 0 8px 32px;
+}
+
+/* A vertical stack with even gaps */
+.stack-12 {
+  display: grid;
+  gap: 12px;
+}
+
+/* Button-row alignment and density */
+.btn-row--end {
+  justify-content: flex-end;
+}
+.btn-row--between {
+  justify-content: space-between;
+}
+.btn-row--center {
+  justify-content: center;
+}
+.btn-row--tight {
+  gap: 6px;
+}
+
+/* The readiness ring eases to its new value */
+.ring-progress {
+  transition: stroke-dasharray 900ms var(--ease-out);
+}

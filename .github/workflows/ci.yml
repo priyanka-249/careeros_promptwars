@@ -18,6 +18,7 @@ jobs:
       # Fail on high or critical advisories in any dependency, including dev and test tools.
       - run: npm audit --audit-level=high
       - run: npm run typecheck
+      - run: npm run format:check # Prettier: one consistent style everywhere
       - run: npm run lint
-      - run: npm run coverage   # all tests, with minimum coverage enforced
+      - run: npm run coverage # all tests, with minimum coverage enforced
       - run: npm run build

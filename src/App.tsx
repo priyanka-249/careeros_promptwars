@@ -122,22 +122,87 @@ export default function App() {
             <Routes>
               <Route path="/" element={<Landing />} />
               <Route path="/start" element={<Onboarding />} />
-              <Route path="/match" element={<RequireProfile><Match /></RequireProfile>} />
-              <Route path="/home" element={<RequirePlan><Dashboard /></RequirePlan>} />
-              <Route path="/skills" element={<RequirePlan><Skills /></RequirePlan>} />
-              <Route path="/opportunities" element={<RequirePlan><Opportunities /></RequirePlan>} />
-              <Route path="/practice" element={<RequirePlan><Practice /></RequirePlan>} />
-              <Route path="/practice/:skillId" element={<RequirePlan><QuizRunner /></RequirePlan>} />
-              <Route path="/portfolio" element={<RequirePlan><Portfolio /></RequirePlan>} />
-              <Route path="/roadmap" element={<RequirePlan><Roadmap /></RequirePlan>} />
-              <Route path="/jobs" element={<RequirePlan><Jobs /></RequirePlan>} />
+              <Route
+                path="/match"
+                element={
+                  <RequireProfile>
+                    <Match />
+                  </RequireProfile>
+                }
+              />
+              <Route
+                path="/home"
+                element={
+                  <RequirePlan>
+                    <Dashboard />
+                  </RequirePlan>
+                }
+              />
+              <Route
+                path="/skills"
+                element={
+                  <RequirePlan>
+                    <Skills />
+                  </RequirePlan>
+                }
+              />
+              <Route
+                path="/opportunities"
+                element={
+                  <RequirePlan>
+                    <Opportunities />
+                  </RequirePlan>
+                }
+              />
+              <Route
+                path="/practice"
+                element={
+                  <RequirePlan>
+                    <Practice />
+                  </RequirePlan>
+                }
+              />
+              <Route
+                path="/practice/:skillId"
+                element={
+                  <RequirePlan>
+                    <QuizRunner />
+                  </RequirePlan>
+                }
+              />
+              <Route
+                path="/portfolio"
+                element={
+                  <RequirePlan>
+                    <Portfolio />
+                  </RequirePlan>
+                }
+              />
+              <Route
+                path="/roadmap"
+                element={
+                  <RequirePlan>
+                    <Roadmap />
+                  </RequirePlan>
+                }
+              />
+              <Route
+                path="/jobs"
+                element={
+                  <RequirePlan>
+                    <Jobs />
+                  </RequirePlan>
+                }
+              />
               <Route path="/settings" element={<Settings />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </RouteFrame>
         </Suspense>
       </main>
-      <footer className="site-footer">Your data stays in this browser. Opportunity listings are samples, so check dates on the official sites.</footer>
+      <footer className="site-footer">
+        Your data stays in this browser. Opportunity listings are samples, so check dates on the official sites.
+      </footer>
     </BrowserRouter>
   );
 }

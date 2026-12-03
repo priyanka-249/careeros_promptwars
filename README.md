@@ -14,7 +14,7 @@ Full design: [`docs/careeros-spec.md`](docs/careeros-spec.md) · seed data: [`do
 |---|---|
 | Live app | Up: `GET /api/health` → `{"ok":true}` |
 | **Gemini AI** | **Working on the live app.** `/api/explain` and `/api/coach` answer with `"source": "ai"` in about 1 s; a repeated question is served from the cache in about 0.6 s |
-| Tests | 199 of 199 pass in 25 files; coverage 89% of statements (rules engine 98%, 100% of lines) |
+| Tests | 289 of 289 pass in 34 files; coverage 96% of statements, 86% of branches (rules engine 98%, 100% of lines; server 100%) |
 | Typecheck, lint | Clean |
 | Dependencies | `npm audit`: 0 vulnerabilities |
 
@@ -38,11 +38,11 @@ In the app, AI text appears in the weekly **coach note** on the dashboard and be
 | Approach and logic | [Approach and decision logic](#approach-and-decision-logic) |
 | How the solution works | [How it works](#how-it-works) · [Demo walkthrough](#demo-walkthrough-demo1) |
 | Assumptions | [Assumptions](#assumptions) |
-| Code quality | Pure rules engine in [`src/core/`](src/core), strict TypeScript, ESLint (incl. `jsx-a11y`), CI on every push |
+| Code quality | Pure rules engine in [`src/core/`](src/core), strict TypeScript, ESLint (incl. `jsx-a11y`, no non-null assertions, no stray `console`), Prettier, small focused modules with doc comments, no inline styles, CI on every push |
 | Security | [Security](#security) · [How Gemini is used, and kept safe](#how-gemini-is-used-and-kept-safe) |
 | Efficiency | [Efficiency](#efficiency) |
-| Testing | [Testing](#testing): 199 tests across 25 files: rules, API, full student journeys in the UI, and axe-core accessibility checks on every screen; 89% statement coverage (Vitest 5, AST-aware), with floors enforced in CI |
-| Accessibility | [Accessibility](#accessibility-target-wcag-21-aa): automated WCAG 2.1 AA checks (axe-core) on all 11 screens, larger-text setting |
+| Testing | [Testing](#testing): 289 tests across 34 files: rules, API, static serving, full student journeys in the UI, and axe-core accessibility checks on every screen and dialog; 96% statement coverage (Vitest 5, AST-aware), with floors enforced in CI |
+| Accessibility | [Accessibility](#accessibility-target-wcag-21-aa): automated WCAG 2.1 AA checks (axe-core) on all 11 screens plus dialogs, quiz and error states; contrast tested from the design tokens; Windows High Contrast support; larger-text setting |
 
 ## Vertical and persona
 
@@ -333,9 +333,18 @@ tests/
   server/api.test.ts    HTTP API with a fake Gemini, security headers
   server/gemini-client.test.ts  model choice, failover and slow-model handling with a fake SDK
   server/models.test.ts model ranking, thinking settings, safe error logging
+  server/static.test.ts built-client serving, caching headers and the error handler
+  server/logger-cache.test.ts  log levels and the LRU cache
+  api/client.test.ts    browser API client: success, errors and fallbacks
+  three/scene.test.ts   3D scene builders (no WebGL needed)
   ui/a11y.test.tsx      axe-core WCAG 2.1 A/AA checks on every screen
+  ui/a11y-states.test.tsx  axe-core on dialogs, quiz, results and form errors
+  ui/contrast.test.ts   WCAG contrast of every text colour on every surface
   ui/flows.test.tsx     feature flows in jsdom (Testing Library)
   ui/journeys.test.tsx  onboarding, check-in, exam week, quiz, lapse and reset end to end
+  ui/screens.test.tsx   Settings, Match, heatmap keyboard use and app-state boot
+  ui/effects.test.tsx   pointer effects, reveal, count-up and chunk-reload handling
+  ui/units.test.ts      small pure helpers behind the screens
   helpers.ts            shared fixtures
 ```
 
@@ -383,17 +392,17 @@ tests/
 - **Text size:** body text follows the browser's own font size (no fixed `px`), and **Settings → Text size → Larger** scales every `rem`-based size by 12.5%.
 - Reduced motion (system setting **or** the Settings override) stops all animation, tilt and parallax, and renders the constellation as a single static frame.
 - Text contrast ≥ 4.5:1 on every surface. Touch targets ≥ 44 px (buttons, tabs, check-in choices and segmented controls). Single-column layout under 768 px with 16 px gutters and no horizontal scroll.
-- **Automated checks:** every screen (landing, onboarding, match, dashboard, roadmap, practice, skills, opportunities, portfolio, get selected, settings) is rendered in tests and scanned with **axe-core** against WCAG 2.1 A/AA rules; any violation fails CI. Colour contrast needs a real layout engine, so it is checked by hand. ESLint's `jsx-a11y` plugin checks JSX on every lint run.
+- **Automated checks:** every screen (landing, onboarding, match, dashboard, roadmap, practice, skills, opportunities, portfolio, get selected, settings) is rendered in tests and scanned with **axe-core** against WCAG 2.1 A/AA rules; any violation fails CI. axe can't measure contrast without a layout engine, so [`tests/ui/contrast.test.ts`](tests/ui/contrast.test.ts) checks every text colour token against every surface token (all ≥ 4.5:1) and fails CI if a colour change breaks that. [`tests/ui/a11y-states.test.tsx`](tests/ui/a11y-states.test.tsx) also scans the check-in dialog (both steps), a quiz in progress, the quiz result and onboarding errors. In Windows High Contrast (forced colours) mode, progress bars, skill pips and heatmap days are redrawn with system colours so they stay visible. ESLint's `jsx-a11y` plugin checks JSX on every lint run.
 
 ## Testing
 
 ```bash
 npm test            # vitest: core rules, data, store, server, UI flows and axe accessibility checks
 npm run coverage    # the same, with coverage floors (CI runs this)
-npm run typecheck && npm run lint
+npm run typecheck && npm run lint && npm run format:check
 ```
 
-Current status: **199 tests in 25 files pass**. Typecheck and lint are clean. Coverage over **all** app code (`src/`, `shared/` and `server/`, UI included) is about 89% of statements, 79% of branches, 89% of functions and 91% of lines, as measured by Vitest 5's AST-aware V8 coverage; the rules engine is at 98% of statements and 100% of lines. CI fails if coverage drops below the floors in [`vite.config.ts`](vite.config.ts).
+Current status: **289 tests in 34 files pass**. Typecheck, lint and the Prettier check are clean. Coverage over **all** app code (`src/`, `shared/` and `server/`, UI included) is about 96% of statements, 86% of branches, 95% of functions and 98% of lines, as measured by Vitest 5's AST-aware V8 coverage; the rules engine is at 98% of statements and 100% of lines, and the server at 100%. CI fails if coverage drops below the floors in [`vite.config.ts`](vite.config.ts).
 
 - **Golden test:** the demo student on 2026-12-04 produces exactly the week-3 plan from the seed doc (NPTEL 1 h, JavaScript 3 h, notes-app milestone 2 3 h; Git skipped as it doesn't fit).
 - Scoring, gap ordering, opportunity eligibility/urgency (recurring never urgent), capacity never exceeded, carry once then shrink, lapsed weeks, swap, load-factor clamps, skill level-ups, project hand-off, freezes and streak resets, the 84-day heatmap, and a store that survives corrupt, old-version or blocked localStorage.
@@ -407,7 +416,7 @@ Current status: **199 tests in 25 files pass**. Typecheck and lint are clean. Co
 - **UI (jsdom + Testing Library):** axe-core finds no WCAG 2.1 A/AA violations on any of the 11 screens; the roadmap slider announces the new date; Copy puts the headline on the clipboard and confirms it; checklist links go to the right screen; one `h1`, skip link and landmarks; page titles per route; Larger text applies and is saved; **Add to calendar** downloads a valid `.ics`; **Why?** toggles `aria-expanded` and falls back to rule-based text when the AI is offline; ticking a task updates the hours; opportunity tabs follow the ARIA arrow-key pattern; screens needing a plan redirect a new student.
 - **Gemini client (fake SDK):** no key → rule-based; `GEMINI_MODEL` used as is; otherwise the newest Flash-Lite model is picked first; 404, 429 and 503 move to the next model and the working one is remembered; a model slower than 3.5 s is skipped, and the request gives up only at the overall 8 s timeout; other errors (bad key) are not retried; a rejected thinking setting is retried once without it; the key is sent only in a header.
 - **Calendar:** well-formed CRLF output, open tasks only, future exams and deadlines with a 2-day reminder, stable UIDs, non-https links dropped, escaping that can't inject properties, and 75-octet line folding that never splits a character.
-- GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs a production dependency audit, typecheck, lint, all tests with coverage floors, and the build on every push.
+- GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs a dependency audit, typecheck, a Prettier format check, lint, all tests with coverage floors, and the build on every push.
 
 ## Run locally
 

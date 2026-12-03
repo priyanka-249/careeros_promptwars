@@ -15,7 +15,6 @@ import {
 } from '../../src/core/quiz';
 import { demoWithWeek, makeProfile, makeState } from '../helpers';
 
-
 describe('seeded shuffling', () => {
   it('is deterministic per seed and keeps every item', () => {
     const a = shuffle([1, 2, 3, 4, 5, 6], 'x');

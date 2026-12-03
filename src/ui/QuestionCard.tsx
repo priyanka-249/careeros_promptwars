@@ -76,8 +76,12 @@ export function QuestionCard({ question, onAnswered, locked, after, headingLevel
                   {LETTERS[i]}
                 </span>
                 <span className="qopt__text">{opt}</span>
-                {revealed && i === question.answer && <CheckCircle className="qopt__icon" size={20} weight="fill" aria-label="Correct answer" />}
-                {revealed && i === choice && i !== question.answer && <XCircle className="qopt__icon" size={20} weight="fill" aria-label="Your answer" />}
+                {revealed && i === question.answer && (
+                  <CheckCircle className="qopt__icon" size={20} weight="fill" aria-label="Correct answer" />
+                )}
+                {revealed && i === choice && i !== question.answer && (
+                  <XCircle className="qopt__icon" size={20} weight="fill" aria-label="Your answer" />
+                )}
               </label>
             );
           })}
@@ -91,7 +95,7 @@ export function QuestionCard({ question, onAnswered, locked, after, headingLevel
       )}
 
       {!revealed ? (
-        <div className="btn-row" style={{ marginTop: 14 }}>
+        <div className="btn-row mt-14">
           <button type="submit" className="btn btn--primary">
             Check answer
           </button>

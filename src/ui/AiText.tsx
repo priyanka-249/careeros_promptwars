@@ -35,7 +35,9 @@ export function AiBlock({ result, loading }: { result: AiText | null; loading: b
       {loading ? <span className="faint">Thinking about it…</span> : result?.text}
       {!loading && result && (
         <span className="ai-text__src">
-          {result.source === 'ai' ? 'Explained by Gemini from the rule reasons. The rules made the decision.' : 'AI is offline, so this is built from the rule reasons.'}
+          {result.source === 'ai'
+            ? 'Explained by Gemini from the rule reasons. The rules made the decision.'
+            : 'AI is offline, so this is built from the rule reasons.'}
         </span>
       )}
     </div>

@@ -35,9 +35,7 @@ export function DeadlinesCard({ deadlines, className }: { deadlines: readonly Ra
           ))}
         </ul>
       )}
-      <p className="sample" style={{ marginTop: 12 }}>
-        Sample listings. Check dates on the official sites.
-      </p>
+      <p className="sample mt-12">Sample listings. Check dates on the official sites.</p>
     </section>
   );
 }

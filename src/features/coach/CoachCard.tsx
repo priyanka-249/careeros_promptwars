@@ -7,7 +7,17 @@ import { Words } from '../../ui/effects';
 import { Sparkle } from '../../ui/icons';
 
 /** The weekly coach message: requested once per week; Gemini text is cached in state. */
-export function CoachCard({ week, prevCompletion, streak, className = '' }: { week: Week; prevCompletion: number; streak: number; className?: string }) {
+export function CoachCard({
+  week,
+  prevCompletion,
+  streak,
+  className = '',
+}: {
+  week: Week;
+  prevCompletion: number;
+  streak: number;
+  className?: string;
+}) {
   const { state, update } = useApp();
   const key = `coach:w${week.index}:${week.start}`;
   const cached = state.aiCache[key];

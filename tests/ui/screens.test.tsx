@@ -80,7 +80,12 @@ describe('Match', () => {
     await renderApp('/match', state);
     const cards = screen.getAllByRole('article');
     const current = catalog.roles.find((r) => r.id === state.targetRoleId)!.title;
-    const other = cards.find((c) => !within(c).getAllByRole('heading').some((h) => h.textContent === current))!;
+    const other = cards.find(
+      (c) =>
+        !within(c)
+          .getAllByRole('heading')
+          .some((h) => h.textContent === current),
+    )!;
     const why = within(other).getByRole('button', { name: 'Why this?' });
     fireEvent.click(why);
     expect(why.getAttribute('aria-expanded')).toBe('true');

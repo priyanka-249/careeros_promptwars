@@ -1,9 +1,7 @@
 import { useMemo, useState } from 'react';
-import { useApp } from '../../state/AppContext';
+import { useApp, usePlan } from '../../state/AppContext';
 import { setTaskDone } from '../../core/checkin';
 import { explainRequest, profileSummary } from '../../core/explain';
-import { findRole } from '../../core/lookup';
-import { catalog } from '../../data';
 import { AiBlock, useExplanation } from '../../ui/AiText';
 import { BookOpen, Hammer, PaperPlaneTilt } from '../../ui/icons';
 import type { Task, Week } from '../../core/types';
@@ -15,12 +13,15 @@ const KIND = {
 } as const;
 
 function TaskRow({ task, editable }: { task: Task; editable: boolean }) {
-  const { state, update, today } = useApp();
+  const { update, today } = useApp();
+  const { profile, role } = usePlan();
   const [open, setOpen] = useState(false);
-  const role = findRole(catalog, state.targetRoleId);
   const req = useMemo(
-    () => explainRequest(task.kind === 'apply' ? 'opportunity' : 'task', profileSummary(state.profile!, role), { id: task.id, title: task.title }, [task.reason]),
-    [task, state.profile, role],
+    () =>
+      explainRequest(task.kind === 'apply' ? 'opportunity' : 'task', profileSummary(profile, role), { id: task.id, title: task.title }, [
+        task.reason,
+      ]),
+    [task, profile, role],
   );
   const { result, loading, load } = useExplanation(req);
   const done = task.status === 'done';
@@ -102,9 +103,7 @@ export function WeekCard({ week, className = '' }: { week: Week; className?: str
           ))}
         </ul>
       )}
-      <p className="faint" style={{ marginTop: 14 }}>
-        Planned for {week.capacity} h. Tick tasks as you go, then check in at the end of the week.
-      </p>
+      <p className="faint mt-14">Planned for {week.capacity} h. Tick tasks as you go, then check in at the end of the week.</p>
     </section>
   );
 }

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import { useApp } from '../../state/AppContext';
+import { usePlan } from '../../state/AppContext';
 import { catalog } from '../../data';
-import { findRole, findSkill, LEVEL_LABELS, skillName } from '../../core/lookup';
+import { findSkill, LEVEL_LABELS, skillName } from '../../core/lookup';
 import { skillGap } from '../../core/gap';
 import type { Level } from '../../core/types';
 
@@ -16,10 +16,7 @@ const GROUPS: { id: Group; title: string; hint: string; chip: string }[] = [
 
 /** The skill map as a list: also the text equivalent of the 3D constellation. */
 export default function Skills() {
-  const { state } = useApp();
-  const profile = state.profile!;
-  const role = findRole(catalog, state.targetRoleId)!;
-  const week = state.weeks[state.weeks.length - 1];
+  const { profile, role, week } = usePlan();
 
   const items = useMemo(() => {
     const gap = skillGap(profile, role, catalog.skills);
@@ -27,7 +24,14 @@ export default function Skills() {
     return role.skills.map((s) => {
       const g = gap.find((x) => x.skillId === s.id);
       const group: Group = !g ? 'done' : learning.has(s.id) ? 'learning' : g.ready ? 'next' : 'locked';
-      return { id: s.id, need: s.need, level: (profile.skills[s.id] ?? 0) as Level, group, blockedBy: g?.blockedBy ?? [], hours: g?.hours ?? 0 };
+      return {
+        id: s.id,
+        need: s.need,
+        level: (profile.skills[s.id] ?? 0) as Level,
+        group,
+        blockedBy: g?.blockedBy ?? [],
+        hours: g?.hours ?? 0,
+      };
     });
   }, [profile, role, week]);
 
@@ -37,8 +41,8 @@ export default function Skills() {
         <div>
           <h1>Skills for {role.title}</h1>
           <p>
-            {items.filter((i) => i.level > 0).length} of {items.length} started · {items.filter((i) => i.group === 'done').length} at the level needed.
-            All resources are free.
+            {items.filter((i) => i.level > 0).length} of {items.length} started · {items.filter((i) => i.group === 'done').length} at the
+            level needed. All resources are free.
           </p>
         </div>
       </div>
@@ -51,9 +55,7 @@ export default function Skills() {
               <h2 id={`g-${group.id}`}>
                 {group.title} <span className={`chip ${group.chip}`}>{list.length}</span>
               </h2>
-              <p className="faint" style={{ marginBottom: 12 }}>
-                {group.hint}
-              </p>
+              <p className="faint mb-12">{group.hint}</p>
               <ul className="skill-list">
                 {list.map((i) => {
                   const skill = findSkill(catalog, i.id);
@@ -65,7 +67,9 @@ export default function Skills() {
                           {LEVEL_LABELS[i.level]} → {LEVEL_LABELS[i.need]}
                         </span>
                       </div>
-                      {i.group === 'locked' && <p className="faint">Needs {i.blockedBy.map((p) => skillName(catalog, p)).join(' and ')} at Comfortable.</p>}
+                      {i.group === 'locked' && (
+                        <p className="faint">Needs {i.blockedBy.map((p) => skillName(catalog, p)).join(' and ')} at Comfortable.</p>
+                      )}
                       {i.hours > 0 && <p className="faint">About {i.hours} hours to close the gap.</p>}
                       <ul className="resources" aria-label={`Free resources for ${skill?.name ?? i.id}`}>
                         {skill?.resources.map((r) => (

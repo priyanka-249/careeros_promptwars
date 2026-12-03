@@ -21,7 +21,12 @@ const { geminiGenerator } = await import('../../server/lib/gemini');
 const httpError = (status: number) => Object.assign(new Error(`HTTP ${status}`), { status });
 const signal = () => new AbortController().signal;
 const listed = (...names: string[]) =>
-  vi.fn(async () => new Response(JSON.stringify({ models: names.map((n) => ({ name: `models/${n}`, supportedGenerationMethods: ['generateContent'] })) })));
+  vi.fn(
+    async () =>
+      new Response(
+        JSON.stringify({ models: names.map((n) => ({ name: `models/${n}`, supportedGenerationMethods: ['generateContent'] })) }),
+      ),
+  );
 
 beforeEach(() => {
   calls.length = 0;
@@ -97,7 +102,9 @@ describe('geminiGenerator', () => {
       throw httpError(403);
     };
     vi.stubGlobal('fetch', listed('gemini-3.8-flash'));
-    await expect(geminiGenerator({ GEMINI_API_KEY: 'k', GEMINI_MODEL: 'gemini-3.8-flash' })!('s', 'p', signal())).rejects.toMatchObject({ status: 403 });
+    await expect(geminiGenerator({ GEMINI_API_KEY: 'k', GEMINI_MODEL: 'gemini-3.8-flash' })!('s', 'p', signal())).rejects.toMatchObject({
+      status: 403,
+    });
 
     reply = () => {
       throw httpError(429);
@@ -118,7 +125,10 @@ describe('geminiGenerator', () => {
   });
 
   it('fails cleanly when the model list cannot be fetched', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('nope', { status: 403 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('nope', { status: 403 })),
+    );
     await expect(geminiGenerator({ GEMINI_API_KEY: 'k' })!('s', 'p', signal())).rejects.toThrow(/No Gemini Flash model/);
   });
 

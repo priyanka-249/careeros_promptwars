@@ -6,6 +6,7 @@ import { showQuestion } from '../../core/quiz';
 import { QuestionCard } from '../../ui/QuestionCard';
 import { DEMO_TODAY } from '../../data/demo';
 import { findRole } from '../../core/lookup';
+import { must } from '../../core/must';
 import { buildWeek } from '../../core/planner';
 import { acceptWeek, applyCheckIn } from '../../core/checkin';
 import { addDays } from '../../core/date';
@@ -28,15 +29,19 @@ const SAMPLE: Profile = {
 const KIND_ICON = { learn: BookOpen, build: Hammer, apply: PaperPlaneTilt } as const;
 
 /** A fixed sample question for the landing page (nothing is saved). */
-const TRY_QUESTION = showQuestion(questions.find((q) => q.id === 'js-6') ?? questions[0]!, 'landing');
+const TRY_QUESTION = showQuestion(must(questions.find((q) => q.id === 'js-6') ?? questions[0], 'The question bank is empty'), 'landing');
 
 /** Runs the real rules engine on the demo student: the build task is missed twice. */
 function shrinkStory(): { label: string; task: Task }[] {
   let s: AppState = seededDemo();
-  const w3 = s.weeks.at(-1)!;
-  const build3 = w3.tasks.find((t) => t.kind === 'build')!;
+  const pick = (tasks: Task[]) =>
+    must(
+      tasks.find((t) => t.kind === 'build'),
+      'The demo week has no build task',
+    );
+  const build3 = pick(must(s.weeks.at(-1), 'The demo has no weeks').tasks);
   const missBuild = (state: AppState, day: string) => {
-    const week = state.weeks.at(-1)!;
+    const week = must(state.weeks.at(-1), 'The demo has no weeks');
     const statuses = Object.fromEntries(week.tasks.map((t) => [t.id, t.kind === 'build' ? 'missed' : 'done'] as const));
     return applyCheckIn(state, statuses, catalog, day);
   };
@@ -44,7 +49,6 @@ function shrinkStory(): { label: string; task: Task }[] {
   const w4 = buildWeek(s, catalog, addDays(DEMO_TODAY, 7)).week;
   s = missBuild(acceptWeek(s, w4), addDays(DEMO_TODAY, 14));
   const w5 = buildWeek(s, catalog, addDays(DEMO_TODAY, 14)).week;
-  const pick = (tasks: Task[]) => tasks.find((t) => t.kind === 'build')!;
   return [
     { label: 'Week 3, planned', task: build3 },
     { label: 'Week 4, missed once', task: pick(w4.tasks) },
@@ -54,18 +58,19 @@ function shrinkStory(): { label: string; task: Task }[] {
 
 export default function Landing() {
   const { state, reducedMotion } = useApp();
-  const model = useMemo(() => constellationModel(findRole(catalog, 'frontend')!, SAMPLE, catalog), []);
-  const demoWeek = useMemo(() => seededDemo().weeks.at(-1)!, []);
+  const model = useMemo(() => constellationModel(must(findRole(catalog, 'frontend'), 'Missing role: frontend'), SAMPLE, catalog), []);
+  const demoWeek = useMemo(() => must(seededDemo().weeks.at(-1), 'The demo has no weeks'), []);
   const story = useMemo(shrinkStory, []);
   const hasPlan = !!state.profile && state.weeks.length > 0;
   const maxHours = Math.max(...story.map((s) => s.task.hours));
 
   return (
-    <div className="page" style={{ paddingTop: 12 }}>
+    <div className="page pt-12">
       <section className="hero" aria-labelledby="hero-title">
         <div>
           <h1 id="hero-title" className="hero__title">
-            <Words text="From confused to clear," /> <span className="accent">
+            <Words text="From confused to clear," />{' '}
+            <span className="accent">
               <Words text="one week at a time." />
             </span>
           </h1>
@@ -94,8 +99,8 @@ export default function Landing() {
         <div>
           <h2 id="s-plan">Your week, decided by rules you can read.</h2>
           <p className="lede">
-            Ananya has 6 hours a week and wants frontend work. This is the exact plan CareerOS built for her, with the reason each task made the
-            cut.
+            Ananya has 6 hours a week and wants frontend work. This is the exact plan CareerOS built for her, with the reason each task made
+            the cut.
           </p>
         </div>
         <div className="card plan-preview tilt">
@@ -117,9 +122,7 @@ export default function Landing() {
                     </span>
                     <span className="task__hours">{t.hours} h</span>
                   </div>
-                  <p className="faint" style={{ padding: '0 0 8px 32px' }}>
-                    {t.reason}
-                  </p>
+                  <p className="faint step-note">{t.reason}</p>
                 </li>
               );
             })}
@@ -137,16 +140,18 @@ export default function Landing() {
         <div>
           <h2 id="s-prove">Don't just claim a skill. Prove it.</h2>
           <p className="lede">
-            Five quick questions per skill. Pass, and the skill is verified and levels up, which unlocks what depends on it in your plan. Plus one
-            question a day to keep you sharp. Try this one.
+            Five quick questions per skill. Pass, and the skill is verified and levels up, which unlocks what depends on it in your plan.
+            Plus one question a day to keep you sharp. Try this one.
           </p>
         </div>
       </Reveal>
 
       <Reveal as="section" className="l-section" aria-labelledby="s-shrink">
         <h2 id="s-shrink">Fall behind, and the plan gets smaller.</h2>
-        <p className="lede">Most planners pile missed work on top. CareerOS carries it once, then halves it, so next week is still doable.</p>
-        <ol className="shrink" style={{ listStyle: 'none', padding: 0 }}>
+        <p className="lede">
+          Most planners pile missed work on top. CareerOS carries it once, then halves it, so next week is still doable.
+        </p>
+        <ol className="shrink list-plain">
           {story.map(({ label, task }) => (
             <li key={label} className="shrink__row">
               <span className="shrink__label">{label}</span>
@@ -161,7 +166,11 @@ export default function Landing() {
 
       <Reveal as="section" className="l-section" aria-labelledby="s-rules">
         <h2 id="s-rules">Rules decide. Gemini explains.</h2>
-        <div className="formula" role="img" aria-label="Role score equals 0.45 times interest fit, plus 0.2 times head start, plus 0.2 times branch fit, plus 0.15 times values fit">
+        <div
+          className="formula"
+          role="img"
+          aria-label="Role score equals 0.45 times interest fit, plus 0.2 times head start, plus 0.2 times branch fit, plus 0.15 times values fit"
+        >
           <code aria-hidden="true">
             {'score = '}
             <span className="w">0.45</span>

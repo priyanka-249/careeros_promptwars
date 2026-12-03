@@ -458,9 +458,7 @@
   min-height: 380px;
   display: flex;
   flex-direction: column;
-  background:
-    radial-gradient(500px 300px at 50% 55%, rgba(255, 116, 56, 0.08), transparent 70%),
-    var(--surface-1);
+  background: radial-gradient(500px 300px at 50% 55%, rgba(255, 116, 56, 0.08), transparent 70%), var(--surface-1);
 }
 .constellation-card .card__head {
   padding: var(--pad) var(--pad) 0;

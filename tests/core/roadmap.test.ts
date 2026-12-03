@@ -24,7 +24,8 @@ describe('roadmap', () => {
       expect(to).toBe((learned.get(id) ?? demo.profile!.skills[id] ?? 0) + 1); // never skips a level
       learned.set(id, to);
     }
-    for (const { id, need } of role.skills) expect(Math.max(learned.get(id) ?? 0, demo.profile!.skills[id] ?? 0)).toBeGreaterThanOrEqual(need);
+    for (const { id, need } of role.skills)
+      expect(Math.max(learned.get(id) ?? 0, demo.profile!.skills[id] ?? 0)).toBeGreaterThanOrEqual(need);
   });
 
   it('learns a prerequisite to Comfortable before the skill that builds on it', () => {

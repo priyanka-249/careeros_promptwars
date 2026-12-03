@@ -108,7 +108,7 @@ export function ReviewStep({ proposal, streak, grew, exam, examDate, onExamChang
           ))}
         </ul>
       </section>
-      <div className="btn-row" style={{ justifyContent: 'space-between' }}>
+      <div className="btn-row btn-row--between">
         <button type="button" className="btn btn--ghost" onClick={onBack}>
           Back
         </button>

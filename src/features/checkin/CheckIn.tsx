@@ -121,7 +121,9 @@ export function CheckIn({ open, onClose, onAccepted }: Props) {
   // Which tasks have a swap candidate: worked out once per proposal, not on every render.
   const swappable = useMemo(() => {
     if (!closed || !proposal) return new Set<string>();
-    return new Set(proposal.week.tasks.filter((t) => swapTask(closed, proposal.week, t.id, catalog, today) !== proposal.week).map((t) => t.id));
+    return new Set(
+      proposal.week.tasks.filter((t) => swapTask(closed, proposal.week, t.id, catalog, today) !== proposal.week).map((t) => t.id),
+    );
   }, [closed, proposal, today]);
   const canSwap = (id: string) => !swapped.has(id) && swappable.has(id);
 
@@ -138,7 +140,9 @@ export function CheckIn({ open, onClose, onAccepted }: Props) {
           </button>
         </div>
 
-        {step === 'mark' && <MarkStep tasks={week.tasks} statuses={statuses} onChange={setStatuses} completion={preview} onSubmit={review} />}
+        {step === 'mark' && (
+          <MarkStep tasks={week.tasks} statuses={statuses} onChange={setStatuses} completion={preview} onSubmit={review} />
+        )}
 
         {step === 'review' && proposal && nextStreak && (
           <ReviewStep

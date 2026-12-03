@@ -2,7 +2,8 @@
 // Pure and deterministic: it replays the same rules the weekly planner uses (gap order, prerequisites,
 // project choice) over a simulated profile, then lays the steps onto weeks at the student's real pace.
 
-import type { AppState, Catalog, Level, Profile } from './types';
+import type { AppState, Catalog, Level, Profile, Role } from './types';
+import { must } from './must';
 import { addDays } from './date';
 import { examInWeek } from './exams';
 import { skillGap } from './gap';
@@ -56,8 +57,7 @@ const PHASES: { id: RoadmapPhase['id']; title: string; upTo: number }[] = [
 type Draft = Omit<RoadmapStep, 'week' | 'date'>;
 
 /** Learn steps, one level at a time, in the planner's order; a blocked skill pulls its prerequisite in first. */
-function learnSteps(profile: Profile, roleId: string, catalog: Catalog): Draft[] {
-  const role = findRole(catalog, roleId)!;
+function learnSteps(profile: Profile, role: Role, catalog: Catalog): Draft[] {
   const sim: Profile = { ...profile, skills: { ...profile.skills } };
   const byId = new Map(catalog.skills.map((s) => [s.id, s]));
   const steps: Draft[] = [];
@@ -65,15 +65,19 @@ function learnSteps(profile: Profile, roleId: string, catalog: Catalog): Draft[]
     const gap = skillGap(sim, role, catalog.skills);
     if (gap.length === 0) break;
     const ready = gap.find((g) => g.ready);
-    const skillId = ready ? ready.skillId : gap[0]!.blockedBy[0]!;
+    // Nothing is ready, so the top item is blocked: learn its first missing prerequisite.
+    const top = must(gap[0], 'gap is non-empty here');
+    const skillId = ready ? ready.skillId : must(top.blockedBy[0], `${top.skillId} is blocked by nothing`);
     const to = Math.min(levelOf(sim, skillId) + 1, 3) as Level;
     sim.skills[skillId] = to;
-    const unlocks = ready ? null : gap[0]!.skillId;
+    const unlocks = ready ? null : top.skillId;
     steps.push({
       id: `learn-${skillId}-${to}`,
       kind: 'learn',
       title: `${skillName(catalog, skillId)} to ${LEVEL_LABELS[to]}`,
-      why: unlocks ? `Comes first: ${skillName(catalog, unlocks)} builds on it.` : `${role.title} needs ${LEVEL_LABELS[role.skills.find((s) => s.id === skillId)!.need]}.`,
+      why: unlocks
+        ? `Comes first: ${skillName(catalog, unlocks)} builds on it.`
+        : `${role.title} needs ${LEVEL_LABELS[role.skills.find((s) => s.id === skillId)?.need ?? to]}.`,
       hours: byId.get(skillId)?.hoursPerLevel ?? 5,
     });
   }
@@ -81,15 +85,20 @@ function learnSteps(profile: Profile, roleId: string, catalog: Catalog): Draft[]
 }
 
 /** Remaining milestones of the active project, then new projects until TARGET_PROJECTS are finished. */
-function buildSteps(state: AppState, profile: Profile, roleId: string, catalog: Catalog): Draft[] {
-  const role = findRole(catalog, roleId)!;
+function buildSteps(state: AppState, profile: Profile, role: Role, catalog: Catalog): Draft[] {
   const steps: Draft[] = [];
   const planned: string[] = [];
   const active = findProject(catalog, state.activeProjectId);
   if (active) {
     planned.push(active.id);
     active.milestones.slice(state.nextMilestone).forEach((m, i) =>
-      steps.push({ id: `build-${active.id}-${state.nextMilestone + i}`, kind: 'build', title: `${active.title}: ${m.title}`, why: 'Your current project.', hours: m.hours }),
+      steps.push({
+        id: `build-${active.id}-${state.nextMilestone + i}`,
+        kind: 'build',
+        title: `${active.title}: ${m.title}`,
+        why: 'Your current project.',
+        hours: m.hours,
+      }),
     );
   }
   while (state.finishedProjects.length + planned.length < TARGET_PROJECTS) {
@@ -98,7 +107,13 @@ function buildSteps(state: AppState, profile: Profile, roleId: string, catalog: 
     if (!next) break;
     planned.push(next.id);
     next.milestones.forEach((m, i) =>
-      steps.push({ id: `build-${next.id}-${i}`, kind: 'build', title: `${next.title}: ${m.title}`, why: `A second project shows range to recruiters.`, hours: m.hours }),
+      steps.push({
+        id: `build-${next.id}-${i}`,
+        kind: 'build',
+        title: `${next.title}: ${m.title}`,
+        why: `A second project shows range to recruiters.`,
+        hours: m.hours,
+      }),
     );
   }
   return steps;
@@ -108,8 +123,10 @@ function buildSteps(state: AppState, profile: Profile, roleId: string, catalog: 
 function interleave(learn: Draft[], build: Draft[]): Draft[] {
   const out: Draft[] = [];
   for (let i = 0; i < Math.max(learn.length, build.length); i++) {
-    if (learn[i]) out.push(learn[i]!);
-    if (build[i]) out.push(build[i]!);
+    const l = learn[i];
+    const b = build[i];
+    if (l) out.push(l);
+    if (b) out.push(b);
   }
   return out;
 }
@@ -121,7 +138,7 @@ export function buildRoadmap(state: AppState, catalog: Catalog, today: string, h
   if (!profile || !role) return null;
   const pace = Math.max(1, Math.round(hoursPerWeek ?? capacityFor(profile, state.loadFactor)));
 
-  const drafts = interleave(learnSteps(profile, role.id, catalog), buildSteps(state, profile, role.id, catalog));
+  const drafts = interleave(learnSteps(profile, role, catalog), buildSteps(state, profile, role, catalog));
   drafts.push({
     id: 'apply-internships',
     kind: 'apply',

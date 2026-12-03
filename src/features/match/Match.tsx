@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useApp } from '../../state/AppContext';
+import { useApp, useProfile } from '../../state/AppContext';
 import { catalog } from '../../data';
-import { skillName } from '../../core/lookup';
+import { findRole, skillName } from '../../core/lookup';
+import { must } from '../../core/must';
 import { factorBreakdown, scoreRoles, type RankedRole } from '../../core/scoring';
 import { buildWeek, pickProject } from '../../core/planner';
 import { acceptWeek } from '../../core/checkin';
@@ -11,7 +12,19 @@ import { AiBlock, useExplanation } from '../../ui/AiText';
 import { ArrowRight, Check, ScoreRing } from '../../ui/icons';
 import type { Profile } from '../../core/types';
 
-function RoleCard({ ranked, profile, top, onChoose, current }: { ranked: RankedRole; profile: Profile; top: boolean; onChoose: () => void; current: boolean }) {
+function RoleCard({
+  ranked,
+  profile,
+  top,
+  onChoose,
+  current,
+}: {
+  ranked: RankedRole;
+  profile: Profile;
+  top: boolean;
+  onChoose: () => void;
+  current: boolean;
+}) {
   const req = useMemo(
     () => explainRequest('role', profileSummary(profile, ranked.role), { id: ranked.role.id, title: ranked.role.title }, ranked.reasons),
     [profile, ranked],
@@ -25,11 +38,11 @@ function RoleCard({ ranked, profile, top, onChoose, current }: { ranked: RankedR
       <div className="match-card__top">
         <ScoreRing score={ranked.score} size={top ? 104 : 80} />
         <div>
-          <div className="btn-row" style={{ gap: 6 }}>
+          <div className="btn-row btn-row--tight">
             {top && <span className="chip chip--ember">Best match</span>}
             {current && <span className="chip chip--bone">Your current path</span>}
           </div>
-          <h2 id={headingId} style={{ marginTop: 8 }}>
+          <h2 id={headingId} className="mt-8">
             {ranked.role.title}
           </h2>
         </div>
@@ -45,8 +58,8 @@ function RoleCard({ ranked, profile, top, onChoose, current }: { ranked: RankedR
       </ul>
       {top && (
         <div>
-          <h3 style={{ marginBottom: 10 }}>What you would learn</h3>
-          <ul className="btn-row" style={{ listStyle: 'none', padding: 0, margin: 0, gap: 6 }}>
+          <h3 className="mb-10">What you would learn</h3>
+          <ul className="btn-row btn-row--tight list-plain m-0">
             {ranked.role.skills.map((s) => {
               const have = (profile.skills[s.id] ?? 0) >= s.need;
               return (
@@ -141,13 +154,13 @@ function CompareTable({ ranked }: { ranked: RankedRole[] }) {
 export default function Match() {
   const { state, update, today } = useApp();
   const navigate = useNavigate();
-  const profile = state.profile!;
+  const profile = useProfile();
   const ranked = useMemo(() => scoreRoles(profile, catalog.roles), [profile]);
 
   function choose(roleId: string) {
     update((s) => {
       if (!s.profile) return s;
-      const role = catalog.roles.find((r) => r.id === roleId)!;
+      const role = must(findRole(catalog, roleId), `Unknown role: ${roleId}`);
       // Changing goal replaces the open week; checked-in history (and the streak) stays.
       const last = s.weeks[s.weeks.length - 1];
       const weeks = last && !last.checkedIn ? s.weeks.slice(0, -1) : s.weeks;
@@ -177,7 +190,14 @@ export default function Match() {
       </div>
       <div className="match-grid stagger">
         {ranked.map((r, i) => (
-          <RoleCard key={r.role.id} ranked={r} profile={profile} top={i === 0} current={state.targetRoleId === r.role.id} onChoose={() => choose(r.role.id)} />
+          <RoleCard
+            key={r.role.id}
+            ranked={r}
+            profile={profile}
+            top={i === 0}
+            current={state.targetRoleId === r.role.id}
+            onChoose={() => choose(r.role.id)}
+          />
         ))}
       </div>
       {ranked.length > 1 && <CompareTable ranked={ranked} />}

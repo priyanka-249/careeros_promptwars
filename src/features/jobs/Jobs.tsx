@@ -9,10 +9,30 @@ import { skillName } from '../../core/lookup';
 import { CheckCircle, XCircle } from '../../ui/icons';
 
 const STAGES = [
-  { title: 'Resume screen', help: 'A shipped project and proven skills, written as clear bullets.', to: '/portfolio', link: 'Your resume bullets' },
-  { title: 'Online test', help: 'Short coding or MCQ rounds on the core skills. Quizzes and the daily question train this.', to: '/practice', link: 'Practice' },
-  { title: 'Technical interview', help: 'Explain your project and the choices you made, then answer skill questions.', to: '#interview', link: 'Interview answers below' },
-  { title: 'HR round', help: 'Why this role, how you handle time and pressure. Your check-in history is the proof.', to: '#interview', link: 'Interview answers below' },
+  {
+    title: 'Resume screen',
+    help: 'A shipped project and proven skills, written as clear bullets.',
+    to: '/portfolio',
+    link: 'Your resume bullets',
+  },
+  {
+    title: 'Online test',
+    help: 'Short coding or MCQ rounds on the core skills. Quizzes and the daily question train this.',
+    to: '/practice',
+    link: 'Practice',
+  },
+  {
+    title: 'Technical interview',
+    help: 'Explain your project and the choices you made, then answer skill questions.',
+    to: '#interview',
+    link: 'Interview answers below',
+  },
+  {
+    title: 'HR round',
+    help: 'Why this role, how you handle time and pressure. Your check-in history is the proof.',
+    to: '#interview',
+    link: 'Interview answers below',
+  },
 ];
 
 /** Block 7: internships and how to get selected, from the student's own evidence. */
@@ -31,7 +51,8 @@ export default function Jobs() {
           <p className="eyebrow">Internships and jobs</p>
           <h1>Get selected</h1>
           <p>
-            {plan.doneCount} of {plan.checklist.length} things recruiters look for are in place. Each one links to where you can make progress.
+            {plan.doneCount} of {plan.checklist.length} things recruiters look for are in place. Each one links to where you can make
+            progress.
           </p>
         </div>
       </div>
@@ -64,7 +85,8 @@ export default function Jobs() {
         <h2 id="intern-title">Internships for you</h2>
         {plan.internships.length === 0 ? (
           <p className="muted">
-            No internship listings match your year and branch right now. Keep building: <Link to="/roadmap">your roadmap</Link> shows when you&apos;ll be ready.
+            No internship listings match your year and branch right now. Keep building: <Link to="/roadmap">your roadmap</Link> shows when
+            you&apos;ll be ready.
           </p>
         ) : (
           <ul className="prep-list">
@@ -94,8 +116,7 @@ export default function Jobs() {
         <ol className="stages">
           {STAGES.map((s) => (
             <li key={s.title}>
-              <strong>{s.title}.</strong> {s.help}{' '}
-              {s.to.startsWith('#') ? <a href={s.to}>{s.link}</a> : <Link to={s.to}>{s.link}</Link>}
+              <strong>{s.title}.</strong> {s.help} {s.to.startsWith('#') ? <a href={s.to}>{s.link}</a> : <Link to={s.to}>{s.link}</Link>}
             </li>
           ))}
         </ol>
@@ -103,7 +124,9 @@ export default function Jobs() {
 
       <section id="interview" aria-labelledby="interview-title" tabIndex={-1}>
         <h2 id="interview-title">Interview answers, from your own work</h2>
-        <p className="muted">Outlines in the STAR shape: Situation, Task, Action, Result. Say them out loud in your own words; don&apos;t memorise.</p>
+        <p className="muted">
+          Outlines in the STAR shape: Situation, Task, Action, Result. Say them out loud in your own words; don&apos;t memorise.
+        </p>
         <ul className="prep-list">
           {plan.interview.map((a) => (
             <li key={a.question} className="card">
@@ -130,9 +153,7 @@ export default function Jobs() {
           <ul className="identity__bullets">
             {plan.practiceSkills.map((s) => (
               <li key={s.id}>
-                <Link to={`/practice/${s.id}`}>
-                  {s.name} quiz
-                </Link>
+                <Link to={`/practice/${s.id}`}>{s.name} quiz</Link>
                 {s.verified && <span className="faint"> · proven</span>}
               </li>
             ))}

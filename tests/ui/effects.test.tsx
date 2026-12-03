@@ -6,7 +6,12 @@ import { CountUp, installPointerFx, Reveal, Words } from '../../src/ui/effects';
 import { lazyRoute } from '../../src/ui/lazyRoute';
 
 const media = (matches: (q: string) => boolean) =>
-  ((query: string) => ({ matches: matches(query), media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+  ((query: string) => ({
+    matches: matches(query),
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  })) as unknown as typeof window.matchMedia;
 
 beforeEach(() => {
   window.matchMedia = media(() => false);

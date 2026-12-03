@@ -81,10 +81,7 @@ export function createApp(opts: AppOptions): express.Express {
 
   if (opts.staticDir && existsSync(opts.staticDir)) {
     const dir = opts.staticDir;
-    app.use(
-      '/assets',
-      express.static(path.join(dir, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }),
-    );
+    app.use('/assets', express.static(path.join(dir, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
     app.use(express.static(dir, { index: false, maxAge: '1h' }));
     // SPA fallback: every other GET gets the app shell.
     app.use((req, res, next) => {

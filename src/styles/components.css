@@ -10,7 +10,9 @@
   border: 1px solid var(--line);
   border-radius: var(--r-card);
   padding: var(--pad);
-  box-shadow: var(--highlight), 0 24px 48px -32px rgba(0, 0, 0, 0.9);
+  box-shadow:
+    var(--highlight),
+    0 24px 48px -32px rgba(0, 0, 0, 0.9);
 }
 /* Border light that follows the pointer (--mx/--my are set by ui/effects.tsx). */
 .card::before {

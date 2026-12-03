@@ -80,7 +80,12 @@ export function addStarfield(scene: THREE.Object3D, disposables: Disposable[]): 
   disposables.push(geo, mat);
 }
 
-function glowSprite(map: THREE.Texture, color: string, opacity: number, scale: number): { sprite: THREE.Sprite; mat: THREE.SpriteMaterial } {
+function glowSprite(
+  map: THREE.Texture,
+  color: string,
+  opacity: number,
+  scale: number,
+): { sprite: THREE.Sprite; mat: THREE.SpriteMaterial } {
   const mat = new THREE.SpriteMaterial({ map, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity });
   const sprite = new THREE.Sprite(mat);
   sprite.scale.setScalar(scale);
@@ -117,7 +122,12 @@ export function addOrbitRings(world: THREE.Object3D, nodes: readonly CNode[], di
 }
 
 /** Skill nodes with shared geometry and per-node materials, so each can brighten on its own. */
-export function addNodes(world: THREE.Object3D, nodes: readonly CNode[], glowTex: THREE.Texture, disposables: Disposable[]): Map<string, NodeHandle> {
+export function addNodes(
+  world: THREE.Object3D,
+  nodes: readonly CNode[],
+  glowTex: THREE.Texture,
+  disposables: Disposable[],
+): Map<string, NodeHandle> {
   const nodeGeo = new THREE.SphereGeometry(0.16, 20, 12);
   const ringGeo = new THREE.RingGeometry(0.28, 0.31, 40);
   const wireMat = new THREE.MeshBasicMaterial({ color: '#efe7da', wireframe: true, transparent: true, opacity: 0.35 });
@@ -146,7 +156,12 @@ export function addNodes(world: THREE.Object3D, nodes: readonly CNode[], glowTex
 }
 
 /** Thin ember lines joining each skill to its prerequisites. */
-export function addLinks(world: THREE.Object3D, links: ConstellationModel['links'], handles: Map<string, NodeHandle>, disposables: Disposable[]): void {
+export function addLinks(
+  world: THREE.Object3D,
+  links: ConstellationModel['links'],
+  handles: Map<string, NodeHandle>,
+  disposables: Disposable[],
+): void {
   const pts: number[] = [];
   for (const [a, b] of links) {
     const p = handles.get(a)?.group.position;

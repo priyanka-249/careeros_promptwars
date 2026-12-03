@@ -84,7 +84,8 @@ export function buildTask(ctx: Ctx): Task | null {
 }
 
 function applyReason(ctx: Ctx, r: RankedOpp): string {
-  const when = r.daysLeft === 0 ? 'Closes today' : r.oneOff ? `Closes in ${plural(r.daysLeft, 'day')}` : `Next round in ${plural(r.daysLeft, 'day')}`;
+  const when =
+    r.daysLeft === 0 ? 'Closes today' : r.oneOff ? `Closes in ${plural(r.daysLeft, 'day')}` : `Next round in ${plural(r.daysLeft, 'day')}`;
   if (r.status === 'eligible') return `${when} and you're eligible`;
   return `${when}; a stretch, as you haven't started ${r.missing.map((s) => skillName(ctx.catalog, s)).join(', ')}`;
 }
@@ -142,4 +143,3 @@ export function effectiveStatus(week: Week, t: Task): TaskStatus {
   if (week.checkedIn) return t.status;
   return t.status === 'done' ? 'done' : 'missed';
 }
-

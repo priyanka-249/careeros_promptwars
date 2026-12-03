@@ -50,7 +50,9 @@ describe('server', () => {
   it('keeps vercel.json headers in step with the server', async () => {
     const { readFileSync } = await import('node:fs');
     const { PERMISSIONS_POLICY } = await import('../../server/app');
-    const config = JSON.parse(readFileSync('vercel.json', 'utf8')) as { headers: { source: string; headers: { key: string; value: string }[] }[] };
+    const config = JSON.parse(readFileSync('vercel.json', 'utf8')) as {
+      headers: { source: string; headers: { key: string; value: string }[] }[];
+    };
     const all = config.headers.find((h) => h.source === '/(.*)')!.headers;
     const get = (k: string) => all.find((h) => h.key === k)?.value;
     expect(get('Permissions-Policy')).toBe(PERMISSIONS_POLICY);
@@ -63,17 +65,26 @@ describe('server', () => {
   });
 
   it('rejects an invalid body with 400 and no details', async () => {
-    for (const body of [{}, { ...explainBody, kind: 'hack' }, { ...explainBody, reasons: Array(11).fill('x') }, { ...explainBody, extra: 1 }]) {
+    for (const body of [
+      {},
+      { ...explainBody, kind: 'hack' },
+      { ...explainBody, reasons: Array(11).fill('x') },
+      { ...explainBody, extra: 1 },
+    ]) {
       const res = await request(app(null)).post('/api/explain').send(body);
       expect(res.status).toBe(400);
       expect(res.body).toEqual({ error: 'Invalid request' });
     }
-    const coach = await request(app(null)).post('/api/coach').send({ ...coachBody, week: 0 });
+    const coach = await request(app(null))
+      .post('/api/coach')
+      .send({ ...coachBody, week: 0 });
     expect(coach.status).toBe(400);
   });
 
   it('rejects strings over 200 characters', async () => {
-    const res = await request(app(null)).post('/api/explain').send({ ...explainBody, profileSummary: 'x'.repeat(201) });
+    const res = await request(app(null))
+      .post('/api/explain')
+      .send({ ...explainBody, profileSummary: 'x'.repeat(201) });
     expect(res.status).toBe(400);
   });
 

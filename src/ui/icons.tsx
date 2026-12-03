@@ -41,7 +41,14 @@ export function ScoreRing({ score, size = 84 }: { score: number; size?: number }
   const c = 2 * Math.PI * r;
   const pct = Math.max(0, Math.min(100, score));
   return (
-    <svg className="ring" width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`Match score ${pct} out of 100`}>
+    <svg
+      className="ring"
+      width={size}
+      height={size}
+      viewBox={`0 0 ${size} ${size}`}
+      role="img"
+      aria-label={`Match score ${pct} out of 100`}
+    >
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,245,230,0.08)" strokeWidth="6" />
       <circle
         className="ring__arc"

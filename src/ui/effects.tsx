@@ -7,8 +7,7 @@
 
 import { createElement, useEffect, useRef, useState, type ElementType, type ReactNode } from 'react';
 
-const reduced = () =>
-  document.documentElement.dataset.motion === 'reduce' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced = () => document.documentElement.dataset.motion === 'reduce' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function installPointerFx(): () => void {
   if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return () => {};
@@ -56,7 +55,12 @@ export function installPointerFx(): () => void {
 }
 
 /** Fades and lifts its content in the first time it scrolls into view. */
-export function Reveal({ as = 'div', className = '', children, ...rest }: { as?: ElementType; className?: string; children: ReactNode } & Record<string, unknown>) {
+export function Reveal({
+  as = 'div',
+  className = '',
+  children,
+  ...rest
+}: { as?: ElementType; className?: string; children: ReactNode } & Record<string, unknown>) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = ref.current;

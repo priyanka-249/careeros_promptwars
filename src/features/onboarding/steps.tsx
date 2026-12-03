@@ -70,7 +70,11 @@ export function NameStep({ draft, set, titleRef, invalid }: StepProps) {
 export function YearStep({ draft, set, titleRef }: StepProps) {
   return (
     <>
-      <StepHeader titleRef={titleRef} title={`Which year are you in, ${draft.name.trim() || 'friend'}?`} hint="Opportunities are filtered by year." />
+      <StepHeader
+        titleRef={titleRef}
+        title={`Which year are you in, ${draft.name.trim() || 'friend'}?`}
+        hint="Opportunities are filtered by year."
+      />
       <div className="choices choices--grid" role="radiogroup" aria-labelledby="step-title">
         {([1, 2, 3, 4] as Year[]).map((y) => (
           <label key={y} className="choice">
@@ -161,7 +165,11 @@ export function InterestStep({ draft, set, titleRef, questionId }: StepProps & {
 export function ValuesStep({ draft, set, titleRef }: StepProps) {
   return (
     <>
-      <StepHeader titleRef={titleRef} title="Pick the two that matter most to you right now." hint={`${draft.values.length} of 2 chosen.`} />
+      <StepHeader
+        titleRef={titleRef}
+        title="Pick the two that matter most to you right now."
+        hint={`${draft.values.length} of 2 chosen.`}
+      />
       <div className="choices choices--two">
         {quiz.values.map((v) => {
           const checked = draft.values.includes(v.id);
@@ -193,7 +201,12 @@ export function SkillsStep({ draft, set, titleRef }: StepProps) {
           <div className="rate-chips">
             {([0, 1, 2, 3] as Level[]).map((lvl) => (
               <label key={lvl} className="choice">
-                <input type="radio" name={`skill-${id}`} checked={draft.skills[id] === lvl} onChange={() => set({ skills: { ...draft.skills, [id]: lvl } })} />
+                <input
+                  type="radio"
+                  name={`skill-${id}`}
+                  checked={draft.skills[id] === lvl}
+                  onChange={() => set({ skills: { ...draft.skills, [id]: lvl } })}
+                />
                 {LEVEL_LABELS[lvl]}
               </label>
             ))}
@@ -204,7 +217,14 @@ export function SkillsStep({ draft, set, titleRef }: StepProps) {
   );
 }
 
-const FIXED_STEPS = { name: NameStep, year: YearStep, branch: BranchStep, hours: HoursStep, values: ValuesStep, skills: SkillsStep } as const;
+const FIXED_STEPS = {
+  name: NameStep,
+  year: YearStep,
+  branch: BranchStep,
+  hours: HoursStep,
+  values: ValuesStep,
+  skills: SkillsStep,
+} as const;
 
 /** Renders the step for `stepKey`; any other key is an interest question id. */
 export function Step({ stepKey, ...props }: StepProps & { stepKey: string }) {

@@ -180,9 +180,7 @@
   margin-top: 32px;
   padding: 28px;
   border-radius: var(--r-card);
-  background:
-    radial-gradient(600px 200px at 100% 0%, var(--ember-soft), transparent 70%),
-    var(--surface-1);
+  background: radial-gradient(600px 200px at 100% 0%, var(--ember-soft), transparent 70%), var(--surface-1);
   border: 1px solid var(--line);
   overflow-x: auto;
 }

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { useApp } from '../../state/AppContext';
+import { useApp, useProfile } from '../../state/AppContext';
 import { catalog } from '../../data';
 import { buildRoadmap, type RoadmapKind } from '../../core/roadmap';
 import { capacityFor } from '../../core/planner';
@@ -16,7 +16,7 @@ const KIND: Record<RoadmapKind, { label: string; Icon: typeof BookOpen }> = {
 /** Block 2: the whole path to the target role, with a "what if I had more time?" slider. */
 export default function Roadmap() {
   const { state, today } = useApp();
-  const pace = capacityFor(state.profile!, state.loadFactor);
+  const pace = capacityFor(useProfile(), state.loadFactor);
   const [hours, setHours] = useState(pace);
   const roadmap = useMemo(() => buildRoadmap(state, catalog, today, hours), [state, today, hours]);
   const atPace = useMemo(() => buildRoadmap(state, catalog, today, pace), [state, today, pace]);
@@ -30,8 +30,8 @@ export default function Roadmap() {
           <p className="eyebrow">Your roadmap</p>
           <h1>The road to {roadmap.roleTitle}</h1>
           <p>
-            {roadmap.steps.length} steps, about {roadmap.totalHours} hours. At {roadmap.hoursPerWeek} h a week you&apos;re internship-ready around{' '}
-            <strong>{formatShort(roadmap.readyDate)}</strong> (week {roadmap.weeks}).
+            {roadmap.steps.length} steps, about {roadmap.totalHours} hours. At {roadmap.hoursPerWeek} h a week you&apos;re internship-ready
+            around <strong>{formatShort(roadmap.readyDate)}</strong> (week {roadmap.weeks}).
           </p>
         </div>
         <Link to="/home" className="btn btn--primary">
@@ -66,8 +66,10 @@ export default function Roadmap() {
               : `ready around ${formatShort(roadmap.readyDate)}, ${-diff} week${diff === -1 ? '' : 's'} later than your current pace.`}
         </p>
         <p className="faint">
-          Your plan uses {pace} h a week, from the hours you set and how your check-ins went. This slider only explores; change your hours by retaking the quiz.
-          {roadmap.examWeeks > 0 && ` ${roadmap.examWeeks} exam week${roadmap.examWeeks === 1 ? '' : 's'} from Settings count as ${'1 h'} each.`}
+          Your plan uses {pace} h a week, from the hours you set and how your check-ins went. This slider only explores; change your hours
+          by retaking the quiz.
+          {roadmap.examWeeks > 0 &&
+            ` ${roadmap.examWeeks} exam week${roadmap.examWeeks === 1 ? '' : 's'} from Settings count as ${'1 h'} each.`}
         </p>
       </section>
 

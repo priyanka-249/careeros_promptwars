@@ -72,3 +72,27 @@
     padding: 0 11px;
   }
 }
+
+/*
+ * Windows High Contrast / forced colours: the browser drops background colours, which would
+ * hide progress bars, skill pips and heatmap days. Draw them with system colours instead.
+ */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
+  .progress__bar,
+  .week-bar__fill,
+  .pip--have,
+  .pip--done,
+  .heatmap__cell:not([data-level='0']) {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  .pip,
+  .heatmap__cell,
+  .progress,
+  .week-bar {
+    border: 1px solid CanvasText;
+  }
+}

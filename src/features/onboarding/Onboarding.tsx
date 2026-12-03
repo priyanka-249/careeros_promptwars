@@ -57,7 +57,14 @@ export default function Onboarding() {
             {String(step + 1).padStart(2, '0')} / {STEPS.length}
           </p>
         </div>
-        <div className="progress" role="progressbar" aria-label="Onboarding progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+        <div
+          className="progress"
+          role="progressbar"
+          aria-label="Onboarding progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={pct}
+        >
           <div className="progress__bar" style={{ width: `${pct}%` }} />
         </div>
 

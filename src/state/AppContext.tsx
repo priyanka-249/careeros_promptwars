@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { AppState } from '../core/types';
+import type { AppState, Profile, Role, Week } from '../core/types';
+import { findRole } from '../core/lookup';
+import { must } from '../core/must';
 import { catalog } from '../data';
 import { demoState, DEMO_TODAY } from '../data/demo';
 import { buildWeek } from '../core/planner';
@@ -173,4 +175,20 @@ export function useApp(): AppCtx {
   const ctx = useContext(Ctx);
   if (!ctx) throw new Error('useApp must be used inside <AppProvider>');
   return ctx;
+}
+
+/** The student's profile. For screens behind RequireProfile, which guarantees one exists. */
+export function useProfile(): Profile {
+  return must(useApp().state.profile, 'useProfile needs a profile: render this screen inside <RequireProfile>');
+}
+
+/** Profile, target role and current week. For screens behind RequirePlan, which guarantees all three. */
+export function usePlan(): { profile: Profile; role: Role; week: Week } {
+  const { state } = useApp();
+  const guard = 'usePlan needs a plan: render this screen inside <RequirePlan>';
+  return {
+    profile: must(state.profile, guard),
+    role: must(findRole(catalog, state.targetRoleId), guard),
+    week: must(state.weeks.at(-1), guard),
+  };
 }

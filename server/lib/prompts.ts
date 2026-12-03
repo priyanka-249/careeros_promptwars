@@ -42,7 +42,10 @@ export const coachFallback = (body: CoachBody): string => fallbackCoach(body);
 
 /** Keep model output short and plain: collapse whitespace, drop markdown marks, cap words. */
 export function tidy(text: string, maxWords: number): string {
-  const clean = text.replace(/[*_#`>]/g, '').replace(/\s+/g, ' ').trim();
+  const clean = text
+    .replace(/[*_#`>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
   const words = clean.split(' ');
   if (words.length <= maxWords) return clean;
   const cut = words.slice(0, maxWords).join(' ');

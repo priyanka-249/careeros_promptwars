@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { useApp } from '../../state/AppContext';
+import { useApp, usePlan } from '../../state/AppContext';
 import { catalog } from '../../data';
-import { findRole, skillName } from '../../core/lookup';
+import { skillName } from '../../core/lookup';
 import { streakInfo } from '../../core/streaks';
 import { rankOpportunities } from '../../core/opportunities';
 import { appliedOpportunities } from '../../core/planner';
@@ -22,7 +22,6 @@ import { DeadlinesCard } from './DeadlinesCard';
 import { GapCard } from './GapCard';
 import { downloadText } from '../../ui/download';
 import { buildCalendar } from '../../core/calendar';
-import type { Week } from '../../core/types';
 
 /** Home screen: this week's plan, coaching, streak, constellation, deadlines and skill gaps. */
 export default function Dashboard() {
@@ -31,9 +30,7 @@ export default function Dashboard() {
   const [openAfterSimulate, setOpenAfterSimulate] = useState(false);
   const [announce, setAnnounce] = useState('');
 
-  const profile = state.profile!;
-  const role = findRole(catalog, state.targetRoleId)!;
-  const week = state.weeks[state.weeks.length - 1] as Week;
+  const { profile, role, week } = usePlan();
   const prevWeek = state.weeks[state.weeks.length - 2];
   const streak = useMemo(() => streakInfo(state.weeks, state.completionLog, today), [state.weeks, state.completionLog, today]);
   const model = useMemo(() => constellationModel(role, profile, catalog), [role, profile]);
@@ -66,7 +63,9 @@ export default function Dashboard() {
   const closeCheckIn = useCallback(() => setCheckInOpen(false), []);
 
   function exportCalendar() {
-    const list = deadlines.filter((r) => r.dueDate).map((r) => ({ id: r.opp.id, title: r.opp.title, org: r.opp.org, date: r.dueDate!, url: r.opp.url }));
+    const list = deadlines.flatMap((r) =>
+      r.dueDate ? [{ id: r.opp.id, title: r.opp.title, org: r.opp.org, date: r.dueDate, url: r.opp.url }] : [],
+    );
     downloadText(`careeros-week-${week.index}.ics`, buildCalendar(week, list, state.examDates, today), 'text/calendar');
     setAnnounce('Calendar file downloaded. Open it to add this week and your deadlines to your calendar.');
   }
@@ -78,8 +77,9 @@ export default function Dashboard() {
           <p className="eyebrow">
             <span className="mono">{formatShort(today)}</span>, week {week.index} toward {role.title}
           </p>
-          <h1 className="dash-hello" style={{ marginTop: 8 }}>
-            Hi {profile.name}<span className="accent">.</span>
+          <h1 className="dash-hello mt-8">
+            Hi {profile.name}
+            <span className="accent">.</span>
           </h1>
         </div>
         <div className="btn-row">

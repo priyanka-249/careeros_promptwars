@@ -2,7 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { coach, explain } from '../../src/api/client';
 import type { CoachRequest, ExplainRequest } from '../../src/core/explain';
 
-const explainReq: ExplainRequest = { kind: 'task', profileSummary: 'Year 2 CSE', item: { id: 't1', title: 'Learn SQL' }, reasons: ['Biggest gap'] };
+const explainReq: ExplainRequest = {
+  kind: 'task',
+  profileSummary: 'Year 2 CSE',
+  item: { id: 't1', title: 'Learn SQL' },
+  reasons: ['Biggest gap'],
+};
 const coachReq: CoachRequest = { name: 'Asha', week: 3, completion: 0.8, streak: 2, changes: ['Lighter week'], upcoming: ['Learn SQL'] };
 const respond = (body: unknown, ok = true) => vi.fn(async () => ({ ok, json: async () => body }) as Response);
 
@@ -36,7 +41,10 @@ describe('api client', () => {
   });
 
   it('falls back when the network fails', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new Error('offline'))),
+    );
     const out = await coach(coachReq);
     expect(out.source).toBe('fallback');
     expect(out.text.length).toBeGreaterThan(0);

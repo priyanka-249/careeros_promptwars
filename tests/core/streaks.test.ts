@@ -34,7 +34,11 @@ describe('streakInfo', () => {
     const weeks = [makeWeek(1, 0), ...[2, 3, 4, 5].map((i) => makeWeek(i, 1))];
     const info = streakInfo(weeks, [], DEMO_TODAY);
     expect(info).toMatchObject({ current: 4, freezesLeft: 1, badges: [2, 4] });
-    const many = streakInfo([1, 2, 3, 4, 5, 6, 7, 8].map((i) => makeWeek(i, 1)), [], DEMO_TODAY);
+    const many = streakInfo(
+      [1, 2, 3, 4, 5, 6, 7, 8].map((i) => makeWeek(i, 1)),
+      [],
+      DEMO_TODAY,
+    );
     expect(many).toMatchObject({ current: 8, freezesLeft: 1, badges: [2, 4, 8] });
   });
 

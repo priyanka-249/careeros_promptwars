@@ -9,7 +9,19 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { CNode, ConstellationModel } from './constellationModel';
 import { LEVEL_LABELS } from '../core/lookup';
-import { addCore, addLinks, addNodes, addOrbitRings, addStarfield, applyRatio, CORE_GLOW_SCALE, glowTexture, nodeLabel, type Disposable, type NodeHandle } from './scene';
+import {
+  addCore,
+  addLinks,
+  addNodes,
+  addOrbitRings,
+  addStarfield,
+  applyRatio,
+  CORE_GLOW_SCALE,
+  glowTexture,
+  nodeLabel,
+  type Disposable,
+  type NodeHandle,
+} from './scene';
 
 interface Props {
   model: ConstellationModel;
@@ -272,7 +284,13 @@ export default function Constellation({ model, reducedMotion, levelUps, starfiel
       )}
       <div className="stage__nodes">
         {model.nodes.map((n) => (
-          <button key={n.id} type="button" onFocus={() => focusNode(n)} onBlur={() => focusNode(null)} aria-label={`${n.name}: ${LEVEL_LABELS[n.level]}, needs ${LEVEL_LABELS[n.need]}`}>
+          <button
+            key={n.id}
+            type="button"
+            onFocus={() => focusNode(n)}
+            onBlur={() => focusNode(null)}
+            aria-label={`${n.name}: ${LEVEL_LABELS[n.level]}, needs ${LEVEL_LABELS[n.need]}`}
+          >
             {n.name}
           </button>
         ))}
