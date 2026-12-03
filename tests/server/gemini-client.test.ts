@@ -48,29 +48,48 @@ describe('geminiGenerator', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it('without GEMINI_MODEL, picks the best Flash model this key can use', async () => {
+  it('without GEMINI_MODEL, starts with the newest Flash-Lite model this key can use', async () => {
     reply = () => 'ok';
     vi.stubGlobal('fetch', listed('gemini-2.5-pro', 'gemini-3.5-flash', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'));
     const gen = geminiGenerator({ GEMINI_API_KEY: 'k' })!;
     expect(await gen('sys', 'p', signal())).toBe('ok');
-    expect(calls[0]!.model).toBe('gemini-3.8-flash');
+    expect(calls[0]!.model).toBe('gemini-3.5-flash-lite');
   });
 
   it('moves to the next model on 404, quota (429) and overload (503), then remembers the one that works', async () => {
     reply = (model) => {
-      if (model === 'gemini-3.8-flash') throw httpError(503);
-      if (model === 'gemini-3.5-flash-lite') throw httpError(429);
+      if (model === 'gemini-3.5-flash-lite') throw httpError(503);
+      if (model === 'gemini-3.8-flash') throw httpError(429);
       return `from ${model}`;
     };
     const fetchSpy = listed('gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash');
     vi.stubGlobal('fetch', fetchSpy);
     const gen = geminiGenerator({ GEMINI_API_KEY: 'k' })!;
     expect(await gen('sys', 'p', signal())).toBe('from gemini-3.5-flash');
-    expect(calls.map((c) => c.model)).toEqual(['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash']);
+    expect(calls.map((c) => c.model)).toEqual(['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.5-flash']);
     calls.length = 0;
     expect(await gen('sys', 'p', signal())).toBe('from gemini-3.5-flash');
     expect(calls.map((c) => c.model)).toEqual(['gemini-3.5-flash']);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('moves on when a model is too slow, and gives up only when the whole request times out', async () => {
+    // A model in `slow` never answers; the others answer at once.
+    const slow = new Set(['gemini-3.5-flash-lite']);
+    reply = (model) => (slow.has(model) ? (new Promise<string>(() => {}) as unknown as string) : `from ${model}`);
+    vi.stubGlobal('fetch', listed('gemini-3.5-flash-lite', 'gemini-3.8-flash'));
+    const gen = geminiGenerator({ GEMINI_API_KEY: 'k' }, 20)!;
+    expect(await gen('s', 'p', signal())).toBe('from gemini-3.8-flash');
+    expect(calls.map((c) => c.model)).toEqual(['gemini-3.5-flash-lite', 'gemini-3.8-flash']);
+
+    // The caller's own timeout still wins: an aborted request is not retried on another model.
+    calls.length = 0;
+    slow.add('gemini-3.8-flash');
+    const outer = new AbortController();
+    const pending = gen('s', 'p', outer.signal);
+    outer.abort();
+    await expect(pending).rejects.toThrow('timeout');
+    expect(calls).toHaveLength(1);
   });
 
   it('does not retry other errors (for example a bad key) and gives up when models run out', async () => {

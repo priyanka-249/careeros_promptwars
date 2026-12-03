@@ -19,7 +19,7 @@ Full design: [`docs/careeros-spec.md`](docs/careeros-spec.md) · seed data: [`do
 | Code quality | Pure rules engine in [`src/core/`](src/core), strict TypeScript, ESLint (incl. `jsx-a11y`), CI on every push |
 | Security | [Security](#security) · [How Gemini is used, and kept safe](#how-gemini-is-used-and-kept-safe) |
 | Efficiency | [Efficiency](#efficiency) |
-| Testing | [Testing](#testing): 198 tests across 25 files: rules, API, full student journeys in the UI, and axe-core accessibility checks on every screen; 89% statement coverage (Vitest 5, AST-aware), with floors enforced in CI |
+| Testing | [Testing](#testing): 199 tests across 25 files: rules, API, full student journeys in the UI, and axe-core accessibility checks on every screen; 89% statement coverage (Vitest 5, AST-aware), with floors enforced in CI |
 | Accessibility | [Accessibility](#accessibility-target-wcag-21-aa): automated WCAG 2.1 AA checks (axe-core) on all 11 screens, larger-text setting |
 
 ## Vertical and persona
@@ -327,7 +327,7 @@ tests/
 - **The rules have already decided.** The system prompt tells Gemini to explain and encourage, never to change the plan, and never to invent facts, links or dates.
 - **Prompt injection:** the app's own client sends only derived facts and item titles from our own data, plus the optional first name; no other text the student types is sent. On the server every field goes into the prompt as a JSON `DATA:` block, and the system prompt treats it as untrusted data and ignores instructions in it. The output is capped at 200 tokens and the word limit, and rendered as plain text, so even a hand-crafted request can only get a short, harmless paragraph back.
 - **Limits:** 8 s timeout, `maxOutputTokens: 200`, minimal thinking, output trimmed to the word cap, and a 200-entry in-memory LRU cache keyed by a SHA-256 of the request. The client caches AI text in state, so each explanation is generated once.
-- The model is set by `GEMINI_MODEL` and is optional: without it the server picks the newest Flash model this key can use, and on a 404, quota (429) or server error (500, 502, 503, 504) it tries up to four Flash and Flash-Lite models. Failures are logged only as a status and Google's status code (for example `HTTP 429 RESOURCE_EXHAUSTED`), never the error text.
+- The model is set by `GEMINI_MODEL` and is optional: without it the server picks the newest Flash model this key can use, and it starts with the newest Flash-Lite model (fast and least loaded; plenty for a few sentences). On a 404, quota (429) or server error (500, 502, 503, 504), or if a model takes over 3.5 s, it moves to the next of up to four Flash-Lite and Flash models and remembers the one that answers, so a busy model can't use up the whole 8 s. Failures are logged only as a status and Google's status code (for example `HTTP 429 RESOURCE_EXHAUSTED`), never the error text.
 
 ## Security
 
@@ -371,7 +371,7 @@ npm run coverage    # the same, with coverage floors (CI runs this)
 npm run typecheck && npm run lint
 ```
 
-Current status: **198 tests in 25 files pass**. Typecheck and lint are clean. Coverage over **all** app code (`src/`, `shared/` and `server/`, UI included) is about 89% of statements, 79% of branches, 89% of functions and 91% of lines, as measured by Vitest 5's AST-aware V8 coverage; the rules engine is at 98% of statements and 100% of lines. CI fails if coverage drops below the floors in [`vite.config.ts`](vite.config.ts).
+Current status: **199 tests in 25 files pass**. Typecheck and lint are clean. Coverage over **all** app code (`src/`, `shared/` and `server/`, UI included) is about 89% of statements, 79% of branches, 89% of functions and 91% of lines, as measured by Vitest 5's AST-aware V8 coverage; the rules engine is at 98% of statements and 100% of lines. CI fails if coverage drops below the floors in [`vite.config.ts`](vite.config.ts).
 
 - **Golden test:** the demo student on 2026-12-04 produces exactly the week-3 plan from the seed doc (NPTEL 1 h, JavaScript 3 h, notes-app milestone 2 3 h; Git skipped as it doesn't fit).
 - Scoring, gap ordering, opportunity eligibility/urgency (recurring never urgent), capacity never exceeded, carry once then shrink, lapsed weeks, swap, load-factor clamps, skill level-ups, project hand-off, freezes and streak resets, the 84-day heatmap, and a store that survives corrupt, old-version or blocked localStorage.

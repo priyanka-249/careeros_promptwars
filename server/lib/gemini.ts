@@ -8,8 +8,13 @@ export const TIMEOUT_MS = 8_000;
 const MAX_OUTPUT_TOKENS = 200;
 const CACHE_SIZE = 200;
 
+/** Per-model time limit: well inside TIMEOUT_MS, so a slow model leaves time to try the next one. */
+export const ATTEMPT_MS = 3_500;
+/** Pseudo-status for "this model answered too slowly", so it fails over like an overloaded one. */
+const SLOW = 'slow';
+
 /** The real Gemini client, or null when no key is configured. The key never leaves this module. */
-export function geminiGenerator(env: NodeJS.ProcessEnv = process.env): Generate | null {
+export function geminiGenerator(env: NodeJS.ProcessEnv = process.env, attemptMs = ATTEMPT_MS): Generate | null {
   const apiKey = env.GEMINI_API_KEY?.trim();
   if (!apiKey) return null;
   const ai = new GoogleGenAI({ apiKey });
@@ -47,6 +52,26 @@ export function geminiGenerator(env: NodeJS.ProcessEnv = process.env): Generate 
     return fallbacks.shift();
   };
 
+  // One model gets at most attemptMs; a model that is slow (overloaded) is treated like one that
+  // failed, so the request can still be answered by the next model within the overall timeout.
+  const attempt = async (name: string, systemInstruction: string, prompt: string, signal: AbortSignal) => {
+    const own = new AbortController();
+    const stop = () => own.abort();
+    signal.addEventListener('abort', stop, { once: true });
+    const timer = setTimeout(stop, attemptMs);
+    try {
+      return await Promise.race([
+        call(name, systemInstruction, prompt, own.signal),
+        new Promise<never>((_, reject) =>
+          own.signal.addEventListener('abort', () => reject(signal.aborted ? new Error('timeout') : Object.assign(new Error('slow model'), { status: SLOW })), { once: true }),
+        ),
+      ]);
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', stop);
+    }
+  };
+
   return async (systemInstruction, prompt, signal) => {
     if (!model) {
       const first = await nextModel(signal);
@@ -55,13 +80,14 @@ export function geminiGenerator(env: NodeJS.ProcessEnv = process.env): Generate 
     }
     for (;;) {
       try {
-        return await call(model, systemInstruction, prompt, signal);
+        return await attempt(model, systemInstruction, prompt, signal);
       } catch (err) {
         const status = (err as { status?: unknown }).status;
-        if (!RETRY_ON.has(status as number)) throw err;
+        if (signal.aborted || !RETRY_ON.has(status as number)) throw err;
         const next = await nextModel(signal);
         if (!next) throw err;
-        console.warn(`[ai] Model "${model}" failed with HTTP ${status}; trying "${next}". Set GEMINI_MODEL=${next} to skip this.`);
+        const why = status === SLOW ? `took over ${attemptMs / 1000} s` : `failed with HTTP ${status}`;
+        console.warn(`[ai] Model "${model}" ${why}; trying "${next}". Set GEMINI_MODEL=${next} to skip this.`);
         model = next;
         useThinking = true;
       }
@@ -86,13 +112,14 @@ async function listModels(apiKey: string, signal: AbortSignal): Promise<string[]
   return names;
 }
 
-/** Statuses where another model may succeed: not found, quota exceeded, overloaded. */
-const RETRY_ON = new Set([404, 429, 500, 502, 503, 504]);
+/** Statuses where another model may succeed: not found, quota exceeded, overloaded or too slow. */
+const RETRY_ON = new Set<unknown>([404, 429, 500, 502, 503, 504, SLOW]);
 
 /**
- * Plain text Flash models to try, best first, at most four: the newest stable Flash, then the
- * newest stable Flash-Lite (cheaper and usually less loaded), then the next of each.
- * Previews are used only when no stable model exists. Image, audio, TTS and live variants are skipped.
+ * Plain text Flash models to try, best first, at most four: the newest stable Flash-Lite first
+ * (fast and least loaded; plenty for a few plain sentences), then the newest stable Flash, then the
+ * next of each. Previews are used only when no stable model exists. Image, audio, TTS and live
+ * variants are skipped.
  */
 export function rankFlashModels(names: string[]): string[] {
   const parsed = names
@@ -108,10 +135,10 @@ export function rankFlashModels(names: string[]): string[] {
   const lite = pool.filter((x) => x.lite).map((x) => x.name);
   const ranked: string[] = [];
   for (let i = 0; ranked.length < 4 && (i < flash.length || i < lite.length); i++) {
-    const f = flash[i];
-    if (f) ranked.push(f);
     const l = lite[i];
-    if (l && ranked.length < 4) ranked.push(l);
+    if (l) ranked.push(l);
+    const f = flash[i];
+    if (f && ranked.length < 4) ranked.push(f);
   }
   return ranked;
 }

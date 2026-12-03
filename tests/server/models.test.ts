@@ -21,7 +21,7 @@ describe('thinkingFor', () => {
 });
 
 describe('rankFlashModels', () => {
-  it('alternates the newest stable Flash and Flash-Lite models, at most four', () => {
+  it('tries the newest stable Flash-Lite first, then alternates with Flash, at most four', () => {
     const names = [
       'models/gemini-2.5-flash',
       'models/gemini-2.5-flash-lite',
@@ -33,7 +33,7 @@ describe('rankFlashModels', () => {
       'models/gemini-3.8-flash-tts',
       'models/gemini-2.5-pro',
     ];
-    expect(rankFlashModels(names)).toEqual(['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.1-flash-lite']);
+    expect(rankFlashModels(names)).toEqual(['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.1-flash-lite', 'gemini-3.5-flash']);
   });
 
   it('uses previews only when no stable Flash model exists', () => {
