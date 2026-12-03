@@ -106,7 +106,7 @@ Browser (React + TS)                        Cloud Run container (Node 20)
 
 ### Stack (builder's call where not listed)
 
-React 18, Vite, TypeScript (strict), React Router, Three.js (npm, imported directly; no `@react-three/drei` to keep size down), Express, zod, helmet, express-rate-limit, `@google/genai`, Vitest, supertest. Model name comes from `GEMINI_MODEL`; default to the current Gemini Flash model.
+React 18, Vite, TypeScript (strict), React Router, Three.js (npm, imported directly; no `@react-three/drei` to keep size down), Express, zod, helmet, express-rate-limit, `@google/genai`, Vitest, supertest. Model name comes from `GEMINI_MODEL`; without it, start with the newest Gemini Flash-Lite model and fail over to other Flash models.
 
 ## 6. Data model
 

@@ -8,10 +8,32 @@ A 2nd-year B.Tech student answers a 2-minute quiz. CareerOS ranks 11 career role
 
 Full design: [`docs/careeros-spec.md`](docs/careeros-spec.md) · seed data: [`docs/seed-content.md`](docs/seed-content.md)
 
+## Status
+
+| Check | Result (verified 3 Dec 2026) |
+|---|---|
+| Live app | Up: `GET /api/health` → `{"ok":true}` |
+| **Gemini AI** | **Working on the live app.** `/api/explain` and `/api/coach` answer with `"source": "ai"` in about 1 s; a repeated question is served from the cache in about 0.6 s |
+| Tests | 199 of 199 pass in 25 files; coverage 89% of statements (rules engine 98%, 100% of lines) |
+| Typecheck, lint | Clean |
+| Dependencies | `npm audit`: 0 vulnerabilities |
+
+Try it yourself (the `source` field says whether Gemini or the rule-based fallback wrote the text):
+
+```bash
+curl -s https://careeros-promptwars.vercel.app/api/coach \
+  -H 'content-type: application/json' \
+  -d '{"week":3,"completion":0.67,"streak":2,"changes":["The load stays at 7 h"],"upcoming":["NPTEL enrolment closes in 6 days"]}'
+# → {"text":"Hey there! You did well to finish sixty seven percent last week, ...","source":"ai"}
+```
+
+In the app, AI text appears in the weekly **coach note** on the dashboard and behind every **why?** button. If Gemini is ever slow or unavailable, the same places show rule-based text, labelled as such, so the app never breaks.
+
 ## For reviewers
 
 | Requirement / focus area | Where to look |
 |---|---|
+| Is the AI working? | [Status](#status): yes, verified live, with a `curl` you can run |
 | Chosen vertical | [Vertical and persona](#vertical-and-persona): all 8 blocks, mapped to code |
 | Approach and logic | [Approach and decision logic](#approach-and-decision-logic) |
 | How the solution works | [How it works](#how-it-works) · [Demo walkthrough](#demo-walkthrough-demo1) |
@@ -296,7 +318,8 @@ src/
   state/                versioned localStorage store and React context
   api/                  fetch client for /api
   features/             one folder per screen or card (landing, onboarding, match,
-                        dashboard, coach, checkin, practice, portfolio, skills, opportunities, settings)
+                        dashboard, coach, checkin, practice, roadmap, portfolio, jobs,
+                        skills, opportunities, settings)
   three/                lazy-loaded 3D constellation and its pure layout model
   ui/                   shared components, icons, file download and pointer/scroll effects
   styles/               index.css imports tokens → base → layout → components
@@ -304,16 +327,15 @@ src/
 api/index.js            Vercel serverless entry (same Express app, /api only)
 vercel.json             Vercel build, rewrites and security headers
 tests/
-  core/                 one test file per rules module
+  core/                 one test file per rules module (roadmap and identity-jobs cover blocks 2, 6 and 7)
   data/catalog.test.ts  seed data integrity
   state/store.test.ts   storage migration and corruption handling
   server/api.test.ts    HTTP API with a fake Gemini, security headers
-  server/gemini-client.test.ts  model choice and fallback with a fake SDK
-  ui/a11y.test.tsx      axe-core WCAG 2.1 A/AA checks on every screen
+  server/gemini-client.test.ts  model choice, failover and slow-model handling with a fake SDK
   server/models.test.ts model ranking, thinking settings, safe error logging
+  ui/a11y.test.tsx      axe-core WCAG 2.1 A/AA checks on every screen
   ui/flows.test.tsx     feature flows in jsdom (Testing Library)
   ui/journeys.test.tsx  onboarding, check-in, exam week, quiz, lapse and reset end to end
-  core/roadmap.test.ts, core/identity-jobs.test.ts  blocks 2, 6 and 7
   helpers.ts            shared fixtures
 ```
 
@@ -383,7 +405,7 @@ Current status: **199 tests in 25 files pass**. Typecheck and lint are clean. Co
 - **Identity and get selected:** headline from role and proven skills within 120 characters; a new student gets no invented bullets or claims; "finished" only for finished projects; a 6-item checklist marked from evidence only; internships only; STAR answers built from the student's own project.
 - **Student journeys (jsdom):** onboarding validates each step and lands on ranked matches with only the first name saved; check-in marks the week, shows what changed, and Accept starts the next week; ticking exam week shrinks the plan to one task; a 5/5 JavaScript quiz verifies the skill and raises its level; a week left open 14+ days lapses with a notice; Reset deletes the profile and the demo copy after a confirm step that takes focus.
 - **UI (jsdom + Testing Library):** axe-core finds no WCAG 2.1 A/AA violations on any of the 11 screens; the roadmap slider announces the new date; Copy puts the headline on the clipboard and confirms it; checklist links go to the right screen; one `h1`, skip link and landmarks; page titles per route; Larger text applies and is saved; **Add to calendar** downloads a valid `.ics`; **Why?** toggles `aria-expanded` and falls back to rule-based text when the AI is offline; ticking a task updates the hours; opportunity tabs follow the ARIA arrow-key pattern; screens needing a plan redirect a new student.
-- **Gemini client (fake SDK):** no key → rule-based; `GEMINI_MODEL` used as is; otherwise the best Flash model is picked; 404, 429 and 503 move to the next model and the working one is remembered; other errors (bad key) are not retried; a rejected thinking setting is retried once without it; the key is sent only in a header.
+- **Gemini client (fake SDK):** no key → rule-based; `GEMINI_MODEL` used as is; otherwise the newest Flash-Lite model is picked first; 404, 429 and 503 move to the next model and the working one is remembered; a model slower than 3.5 s is skipped, and the request gives up only at the overall 8 s timeout; other errors (bad key) are not retried; a rejected thinking setting is retried once without it; the key is sent only in a header.
 - **Calendar:** well-formed CRLF output, open tasks only, future exams and deadlines with a 2-day reminder, stable UIDs, non-https links dropped, escaping that can't inject properties, and 75-octet line folding that never splits a character.
 - GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs a production dependency audit, typecheck, lint, all tests with coverage floors, and the build on every push.
 
