@@ -5,6 +5,7 @@
 const DAY_MS = 86_400_000;
 const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
+/** True only for a real calendar date written as YYYY-MM-DD (rejects 2026-02-30). */
 export function isISODate(value: string): boolean {
   const m = ISO_RE.exec(value);
   if (!m) return false;
@@ -22,6 +23,7 @@ function toISO(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
+/** The ISO date `days` after `iso` (negative goes back), computed in UTC. */
 export function addDays(iso: string, days: number): string {
   return toISO(toMs(iso) + days * DAY_MS);
 }

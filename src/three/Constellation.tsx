@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { CNode, ConstellationModel } from './constellationModel';
 import { LEVEL_LABELS } from '../core/lookup';
+import { addCore, addLinks, addNodes, addOrbitRings, addStarfield, applyRatio, CORE_GLOW_SCALE, glowTexture, nodeLabel, type Disposable, type NodeHandle } from './scene';
 
 interface Props {
   model: ConstellationModel;
@@ -17,50 +18,8 @@ interface Props {
   starfield?: boolean;
 }
 
-interface NodeHandle {
-  node: CNode;
-  group: THREE.Group;
-  solid: THREE.Mesh;
-  solidMat: THREE.MeshBasicMaterial;
-  wire: THREE.Mesh;
-  glowMat: THREE.SpriteMaterial;
-  ring: THREE.Mesh;
-  ringMat: THREE.MeshBasicMaterial;
-  ratio: number;
-  tween: { from: number; to: number; start: number } | null;
-}
-
-const DIM = new THREE.Color('#4a4640');
-const BRIGHT = new THREE.Color('#f3ead9');
-const EMBER = '#ff7438';
 const TWEEN_MS = 1400;
 const AUTO_SPIN = 0.0014;
-const STARS = 420;
-
-function glowTexture(): THREE.CanvasTexture {
-  const size = 128;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-    g.addColorStop(0, 'rgba(255,255,255,1)');
-    g.addColorStop(0.2, 'rgba(255,255,255,0.6)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, size, size);
-  }
-  return new THREE.CanvasTexture(canvas);
-}
-
-function applyRatio(h: NodeHandle, r: number, focused: boolean) {
-  h.ratio = r;
-  h.solidMat.color.copy(DIM).lerp(BRIGHT, r);
-  h.solidMat.opacity = r <= 0.001 ? 0 : 0.4 + 0.6 * r;
-  h.wire.visible = r <= 0.001;
-  h.glowMat.opacity = r * r * 0.55 + (focused ? 0.45 : 0);
-  h.group.scale.setScalar((0.8 + 0.5 * r) * (focused ? 1.5 : 1));
-}
 
 export default function Constellation({ model, reducedMotion, levelUps, starfield = false }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -106,98 +65,15 @@ export default function Constellation({ model, reducedMotion, levelUps, starfiel
     world.rotation.x = 0.12;
     scene.add(world);
 
-    const disposables: { dispose: () => void }[] = [];
+    const disposables: Disposable[] = [];
     const glowTex = glowTexture();
     disposables.push(glowTex);
-
-    // Starfield: one Points object, deterministic positions on a far shell.
-    if (starfield) {
-      const pos = new Float32Array(STARS * 3);
-      let seed = 7;
-      const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-      for (let i = 0; i < STARS; i++) {
-        const theta = rand() * Math.PI * 2;
-        const phi = Math.acos(2 * rand() - 1);
-        const rad = 9 + rand() * 9;
-        pos.set([rad * Math.sin(phi) * Math.cos(theta), rad * Math.cos(phi) * 0.6, rad * Math.sin(phi) * Math.sin(theta)], i * 3);
-      }
-      const starGeo = new THREE.BufferGeometry();
-      starGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      const starMat = new THREE.PointsMaterial({ color: '#efe7da', size: 0.045, transparent: true, opacity: 0.55, depthWrite: false });
-      scene.add(new THREE.Points(starGeo, starMat));
-      disposables.push(starGeo, starMat);
-    }
-
-    // Core: the target role, ember with a hot centre and a wide halo.
-    const coreGeo = new THREE.SphereGeometry(0.52, 40, 20);
-    const coreMat = new THREE.MeshBasicMaterial({ color: '#ffb48a' });
-    const core = new THREE.Mesh(coreGeo, coreMat);
-    const coreGlowMat = new THREE.SpriteMaterial({ map: glowTex, color: EMBER, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 1 });
-    const coreGlow = new THREE.Sprite(coreGlowMat);
-    coreGlow.scale.setScalar(3.6);
-    const haloMat = new THREE.SpriteMaterial({ map: glowTex, color: EMBER, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.22 });
-    const halo = new THREE.Sprite(haloMat);
-    halo.scale.setScalar(9);
-    world.add(halo, coreGlow, core);
-    disposables.push(coreGeo, coreMat, coreGlowMat, haloMat);
-
-    // Orbit rings: dashed, like a star chart.
-    const ringMat = new THREE.LineDashedMaterial({ color: '#efe7da', transparent: true, opacity: 0.14, dashSize: 0.08, gapSize: 0.1 });
-    disposables.push(ringMat);
-    for (const r of new Set(m.nodes.map((n) => Math.hypot(n.x, n.z)))) {
-      const pts: THREE.Vector3[] = [];
-      for (let i = 0; i <= 128; i++) {
-        const a = (i / 128) * Math.PI * 2;
-        pts.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
-      }
-      const g = new THREE.BufferGeometry().setFromPoints(pts);
-      disposables.push(g);
-      const line = new THREE.Line(g, ringMat);
-      line.computeLineDistances();
-      world.add(line);
-    }
-
-    // Skill nodes: shared geometry; per-node materials so each can brighten alone.
-    const nodeGeo = new THREE.SphereGeometry(0.16, 20, 12);
-    const ringGeo = new THREE.RingGeometry(0.28, 0.31, 40);
-    const wireMat = new THREE.MeshBasicMaterial({ color: '#efe7da', wireframe: true, transparent: true, opacity: 0.35 });
-    disposables.push(nodeGeo, ringGeo, wireMat);
-    const handles = new Map<string, NodeHandle>();
-    for (const node of m.nodes) {
-      const group = new THREE.Group();
-      group.position.set(node.x, (node.ring - 1) * 0.12, node.z);
-      const solidMat = new THREE.MeshBasicMaterial({ color: DIM.clone(), transparent: true });
-      const solid = new THREE.Mesh(nodeGeo, solidMat);
-      solid.userData.id = node.id;
-      const wire = new THREE.Mesh(nodeGeo, wireMat);
-      wire.userData.id = node.id;
-      const glowMat = new THREE.SpriteMaterial({ map: glowTex, color: '#ffd9b8', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
-      const glow = new THREE.Sprite(glowMat);
-      glow.scale.setScalar(0.95);
-      // The level-up ring: invisible until a skill brightens.
-      const nodeRingMat = new THREE.MeshBasicMaterial({ color: EMBER, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
-      const ring = new THREE.Mesh(ringGeo, nodeRingMat);
-      group.add(glow, solid, wire, ring);
-      world.add(group);
-      disposables.push(solidMat, glowMat, nodeRingMat);
-      const h: NodeHandle = { node, group, solid, solidMat, wire, glowMat, ring, ringMat: nodeRingMat, ratio: node.ratio, tween: null };
-      applyRatio(h, node.ratio, false);
-      handles.set(node.id, h);
-    }
+    if (starfield) addStarfield(scene, disposables);
+    const coreGlow = addCore(world, glowTex, disposables);
+    addOrbitRings(world, m.nodes, disposables);
+    const handles = addNodes(world, m.nodes, glowTex, disposables);
     handlesRef.current = handles;
-
-    // Prerequisite links.
-    const linkPts: number[] = [];
-    for (const [a, b] of m.links) {
-      const p = handles.get(a)?.group.position;
-      const q = handles.get(b)?.group.position;
-      if (p && q) linkPts.push(p.x, p.y, p.z, q.x, q.y, q.z);
-    }
-    const linkGeo = new THREE.BufferGeometry();
-    linkGeo.setAttribute('position', new THREE.Float32BufferAttribute(linkPts, 3));
-    const linkMat = new THREE.LineBasicMaterial({ color: EMBER, transparent: true, opacity: 0.3 });
-    world.add(new THREE.LineSegments(linkGeo, linkMat));
-    disposables.push(linkGeo, linkMat);
+    addLinks(world, m.links, handles, disposables);
 
     // ─── Render loop (on demand; paused when not visible) ───
     let raf = 0;
@@ -235,7 +111,7 @@ export default function Constellation({ model, reducedMotion, levelUps, starfiel
         scene.rotation.x = lean.y * 0.12;
         scene.rotation.y = lean.x * 0.18;
         if (Math.abs(lean.tx - lean.x) > 0.001 || Math.abs(lean.ty - lean.y) > 0.001) animating = true;
-        coreGlow.scale.setScalar(3.6 + Math.sin(now / 900) * 0.18);
+        coreGlow.scale.setScalar(CORE_GLOW_SCALE + Math.sin(now / 900) * 0.18);
         dirty = true;
       }
       if (dirty) {
@@ -285,7 +161,6 @@ export default function Constellation({ model, reducedMotion, levelUps, starfiel
       const v = h.group.getWorldPosition(new THREE.Vector3()).project(camera);
       return { x: ((v.x + 1) / 2) * wrap.clientWidth, y: ((1 - v.y) / 2) * wrap.clientHeight };
     };
-    const label = (n: CNode) => `${n.name}: ${LEVEL_LABELS[n.level]} (needs ${LEVEL_LABELS[n.need]})`;
 
     const onDown = (e: PointerEvent) => {
       dragging = true;
@@ -311,7 +186,7 @@ export default function Constellation({ model, reducedMotion, levelUps, starfiel
       const h = id ? handles.get(id) : undefined;
       if (h) {
         const p = project(h.node.id);
-        if (p) setTooltip({ text: label(modelRef.current.nodes.find((n) => n.id === h.node.id) ?? h.node), ...p });
+        if (p) setTooltip({ text: nodeLabel(modelRef.current.nodes.find((n) => n.id === h.node.id) ?? h.node), ...p });
       } else setTooltip(null);
       requestRender();
     };
@@ -384,7 +259,7 @@ export default function Constellation({ model, reducedMotion, levelUps, starfiel
     apiRef.current?.render();
     if (n) {
       const p = apiRef.current?.project(n.id);
-      setTooltip(p ? { text: `${n.name}: ${LEVEL_LABELS[n.level]} (needs ${LEVEL_LABELS[n.need]})`, ...p } : null);
+      setTooltip(p ? { text: nodeLabel(n), ...p } : null);
     } else setTooltip(null);
   };
 

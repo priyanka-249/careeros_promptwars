@@ -40,6 +40,7 @@ function finishedWeeks(weeks: Week[]): Week[] {
   return weeks.filter((w, i) => w.checkedIn || i < weeks.length - 1);
 }
 
+/** Task completions per day for the last HEATMAP_DAYS days, oldest first and ending today. */
 export function heatmap(completionLog: string[], today: string): HeatCell[] {
   const counts = new Map<string, number>();
   for (const d of completionLog) counts.set(d, (counts.get(d) ?? 0) + 1);

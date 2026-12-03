@@ -1,9 +1,10 @@
 import { Router } from 'express';
+import { hashKey } from '../lib/cache.js';
 import type { AiService } from '../lib/gemini.js';
-import { hashKey } from '../lib/gemini.js';
 import { coachSchema, explainSchema } from '../lib/schemas.js';
 import { coachFallback, coachPrompt, explainFallback, explainPrompt, tidy } from '../lib/prompts.js';
 
+/** POST /explain and /coach: validate the body with zod, then answer via the AI service (cached, with fallback). */
 export function aiRouter(ai: AiService): Router {
   const router = Router();
 

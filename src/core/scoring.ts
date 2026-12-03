@@ -37,6 +37,7 @@ const VALUE_PHRASES: Record<Value, string> = {
   earning: 'earning well early',
 };
 
+/** Cosine similarity of two interest vectors (0 when either is all zeros). */
 export function cosine(a: Record<Interest, number>, b: Record<Interest, number>): number {
   let dot = 0;
   let na = 0;

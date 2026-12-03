@@ -22,6 +22,7 @@ function blockers(profile: Profile, skill: Skill | undefined): string[] {
   return skill.prereqs.filter((p) => levelOf(profile, p) < READY_LEVEL);
 }
 
+/** Skills the role needs that the student is below: ready ones first, then biggest gap, then quickest. `ready` is false while a prerequisite is below Comfortable. */
 export function skillGap(profile: Profile, role: Role, skills: Skill[]): GapItem[] {
   const byId = new Map(skills.map((s) => [s.id, s]));
   const items: GapItem[] = [];

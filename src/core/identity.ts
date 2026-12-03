@@ -20,6 +20,7 @@ const YEAR = ['1st', '2nd', '3rd', '4th'];
 
 const list = (items: string[]) => (items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
 
+/** A LinkedIn-style headline, about text and bullets built from portfolio facts, plus what would make the profile stronger. */
 export function buildIdentity(p: Portfolio, catalog: Catalog): Identity {
   const year = YEAR[p.year - 1] ?? `Year ${p.year}`;
   const aspiring = p.roleTitle ? `Aspiring ${p.roleTitle}` : `${p.branch} student`;

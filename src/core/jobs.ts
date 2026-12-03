@@ -39,6 +39,7 @@ export interface SelectionPlan {
 export const SKILLS_READY_RATIO = 0.7;
 export const PRACTICE_TARGET = 5;
 
+/** The "get selected" plan for the target role: a readiness checklist, matching internships, STAR interview answers and quiz practice. Null without a profile or goal. */
 export function selectionPlan(state: AppState, catalog: Catalog, bank: Question[], portfolio: Portfolio, today: string): SelectionPlan | null {
   const profile = state.profile;
   const role = findRole(catalog, state.targetRoleId);

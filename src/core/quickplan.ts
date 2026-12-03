@@ -27,6 +27,7 @@ const MIN_CHUNK = 15;
 const LEARN_CAP = 60;
 const BUILD_CAP = 90;
 
+/** Fills a short free slot (in minutes) with the most useful cards: an urgent deadline, the daily question, a quiz, then this week's learn and build work. Returns leftover minutes. */
 export function quickPlan(state: AppState, catalog: Catalog, bank: Question[], minutes: number, today: string): { cards: QuickCard[]; spare: number } {
   const cards: QuickCard[] = [];
   let left = minutes;

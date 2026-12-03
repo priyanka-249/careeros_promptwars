@@ -114,6 +114,7 @@ function interleave(learn: Draft[], build: Draft[]): Draft[] {
   return out;
 }
 
+/** A week-by-week path to the target role at the given hours, alternating learning and building; null before onboarding. */
 export function buildRoadmap(state: AppState, catalog: Catalog, today: string, hoursPerWeek?: number): Roadmap | null {
   const profile = state.profile;
   const role = findRole(catalog, state.targetRoleId);

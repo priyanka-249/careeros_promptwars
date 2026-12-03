@@ -22,6 +22,7 @@ export interface CoachRequest {
   upcoming: string[];
 }
 
+/** A one-line, non-identifying student summary for AI prompts: year, branch, hours, top two interests, goal. */
 export function profileSummary(profile: Profile, role?: Role): string {
   const top = [...INTERESTS]
     .sort((a, b) => profile.interests[b] - profile.interests[a])
@@ -33,6 +34,7 @@ export function profileSummary(profile: Profile, role?: Role): string {
 
 const clip = (s: string, n = 200) => (s.length > n ? s.slice(0, n) : s);
 
+/** Builds an explain request with every field length-capped, so the API never receives oversized input. */
 export function explainRequest(kind: ExplainKind, summary: string, item: { id: string; title: string }, reasons: string[]): ExplainRequest {
   return {
     kind,
@@ -45,6 +47,7 @@ export function explainRequest(kind: ExplainKind, summary: string, item: { id: s
 // The same fallback text the server uses (shared/fallbacks.ts).
 export { fallbackCoach, fallbackExplain } from '../../shared/fallbacks';
 
+/** Client-side cache key: the same item with the same reasons is explained once per session. */
 export function explainCacheKey(req: ExplainRequest): string {
   return `explain:${req.kind}:${req.item.id}:${req.reasons.join('|')}`;
 }

@@ -2,14 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useApp } from '../../state/AppContext';
 import { catalog } from '../../data';
-import { findRole, LEVEL_LABELS, skillName } from '../../core/lookup';
+import { findRole, skillName } from '../../core/lookup';
 import { streakInfo } from '../../core/streaks';
 import { rankOpportunities } from '../../core/opportunities';
 import { appliedOpportunities } from '../../core/planner';
 import { checkInDue } from '../../core/checkin';
 import { formatShort } from '../../core/date';
 import { constellationModel } from '../../three/constellationModel';
-import { ConstellationView } from '../../three/ConstellationView';
 import { WeekCard } from './WeekCard';
 import { StreakCard } from './StreakCard';
 import { CoachCard } from '../coach/CoachCard';
@@ -17,11 +16,15 @@ import { QuickPlanCard } from './QuickPlanCard';
 import { ReadinessCard } from './ReadinessCard';
 import { DailyCard } from './DailyCard';
 import { CheckIn } from '../checkin/CheckIn';
-import { ArrowRight, ArrowUpRight, CalendarPlus } from '../../ui/icons';
+import { ArrowRight, CalendarPlus } from '../../ui/icons';
+import { ConstellationCard } from './ConstellationCard';
+import { DeadlinesCard } from './DeadlinesCard';
+import { GapCard } from './GapCard';
 import { downloadText } from '../../ui/download';
 import { buildCalendar } from '../../core/calendar';
 import type { Week } from '../../core/types';
 
+/** Home screen: this week's plan, coaching, streak, constellation, deadlines and skill gaps. */
 export default function Dashboard() {
   const { state, today, demo, reducedMotion, levelUps, setLevelUps, notice, setNotice, advanceDemoWeek } = useApp();
   const [checkInOpen, setCheckInOpen] = useState(false);
@@ -124,90 +127,9 @@ export default function Dashboard() {
         <DailyCard className="a-daily" />
         <StreakCard info={streak} today={today} className="a-streak" />
 
-        <section className="card constellation-card a-const" aria-labelledby="const-title">
-          <div className="card__head">
-            <h2 id="const-title" className="card-title">
-              Skill constellation
-            </h2>
-            <Link to="/skills" className="link-btn">
-              View as list <ArrowUpRight size={14} aria-hidden="true" />
-            </Link>
-          </div>
-          <div className="constellation-card__stage">
-            <ConstellationView model={model} reducedMotion={reducedMotion} levelUps={levelUps} />
-          </div>
-          <div className="constellation-card__foot">
-            <p className="faint">The brighter a star, the closer you are to what {role.title} needs. Drag to turn it.</p>
-          </div>
-        </section>
-
-        <section className="card a-soon" aria-labelledby="soon-title">
-          <div className="card__head">
-            <h2 id="soon-title" className="card-title">
-              Closing soon
-            </h2>
-            <Link to="/opportunities" className="link-btn">
-              All <ArrowUpRight size={14} aria-hidden="true" />
-            </Link>
-          </div>
-          {deadlines.length === 0 ? (
-            <p className="muted">No fixed deadlines coming up for you right now.</p>
-          ) : (
-            <ul className="deadlines">
-              {deadlines.map((r) => (
-                <li key={r.opp.id} className="deadline">
-                  <span className={`countdown${r.urgency === 'closing-soon' ? ' countdown--soon' : ''}`}>
-                    {r.daysLeft}
-                    <small>day{r.daysLeft === 1 ? '' : 's'}</small>
-                  </span>
-                  <span>
-                    <span className="deadline__title">{r.opp.title}</span>
-                    <br />
-                    <span className="faint">
-                      {r.opp.org}, {r.status === 'eligible' ? 'you qualify' : 'a stretch'}
-                    </span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="sample" style={{ marginTop: 12 }}>
-            Sample listings. Check dates on the official sites.
-          </p>
-        </section>
-
-        <section className="card a-gap" aria-labelledby="gap-title">
-          <div className="card__head">
-            <h2 id="gap-title" className="card-title">
-              Where you are vs. where {role.title} needs you
-            </h2>
-            <Link to="/skills" className="link-btn">
-              Skill map <ArrowUpRight size={14} aria-hidden="true" />
-            </Link>
-          </div>
-          <ul className="pips-list">
-            {role.skills.map((s) => {
-              const level = profile.skills[s.id] ?? 0;
-              const justUp = levelUps.includes(s.id);
-              return (
-                <li key={s.id} className="pip-row">
-                  <span>{skillName(catalog, s.id)}</span>
-                  <span
-                    className="pips"
-                    role="img"
-                    aria-label={`${skillName(catalog, s.id)}: ${LEVEL_LABELS[level]}, needs ${LEVEL_LABELS[s.need]}`}
-                  >
-                    {Array.from({ length: s.need }, (_, i) => {
-                      const have = i < level;
-                      const cls = have ? (level >= s.need ? 'pip pip--done' : 'pip pip--have') : 'pip';
-                      return <span key={i} className={`${cls}${justUp && i === level - 1 ? ' pip--up' : ''}`} />;
-                    })}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+        <ConstellationCard model={model} roleTitle={role.title} reducedMotion={reducedMotion} levelUps={levelUps} className="a-const" />
+        <DeadlinesCard deadlines={deadlines} className="a-soon" />
+        <GapCard role={role} profile={profile} levelUps={levelUps} className="a-gap" />
       </div>
 
       <CheckIn open={checkInOpen} onClose={closeCheckIn} onAccepted={onAccepted} />

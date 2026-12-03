@@ -41,6 +41,7 @@ function urgencyOf(daysLeft: number, oneOff: boolean): Urgency {
   return null;
 }
 
+/** Opportunities the student can apply to (eligible, or a stretch missing one skill), eligible first, then soonest deadline. */
 export function rankOpportunities(profile: Profile, opps: Opportunity[], today: string): RankedOpp[] {
   const ranked: RankedOpp[] = [];
   for (const opp of opps) {
@@ -72,6 +73,7 @@ export function rankOpportunities(profile: Profile, opps: Opportunity[], today: 
   });
 }
 
+/** Human label for the time left: "Today", "1 day left", "Open anytime". */
 export function daysLeftLabel(r: Pick<RankedOpp, 'daysLeft'>): string {
   if (r.daysLeft === Infinity) return 'Open anytime';
   if (r.daysLeft === 0) return 'Today';

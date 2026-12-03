@@ -15,6 +15,7 @@ export interface KV {
   removeItem(key: string): void;
 }
 
+/** A fresh, empty app state (no profile yet). */
 export function defaultState(): AppState {
   return {
     version: 1,
@@ -118,6 +119,7 @@ export function parseState(raw: string | null): AppState {
   }
 }
 
+/** Reads and validates saved state; anything missing or corrupt yields a fresh state. */
 export function loadState(storage: KV | null, key = STORAGE_KEY): AppState {
   try {
     return parseState(storage?.getItem(key) ?? null);
@@ -126,6 +128,7 @@ export function loadState(storage: KV | null, key = STORAGE_KEY): AppState {
   }
 }
 
+/** Saves state; returns false when storage is unavailable or full. */
 export function saveState(storage: KV | null, state: AppState, key = STORAGE_KEY): boolean {
   try {
     storage?.setItem(key, JSON.stringify(state));
@@ -135,6 +138,7 @@ export function saveState(storage: KV | null, state: AppState, key = STORAGE_KEY
   }
 }
 
+/** Reads one key, treating blocked storage as empty. */
 export function readKey(storage: KV | null, key: string): string | null {
   try {
     return storage?.getItem(key) ?? null;
@@ -143,6 +147,7 @@ export function readKey(storage: KV | null, key: string): string | null {
   }
 }
 
+/** Writes one key (null removes it), ignoring blocked storage. */
 export function writeKey(storage: KV | null, key: string, value: string | null): void {
   try {
     if (value === null) storage?.removeItem(key);

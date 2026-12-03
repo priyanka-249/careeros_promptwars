@@ -64,6 +64,7 @@ function rng(seed: number): () => number {
   };
 }
 
+/** A deterministic Fisher–Yates shuffle: the same seed always gives the same order. */
 export function shuffle<T>(items: readonly T[], seed: string): T[] {
   const out = [...items];
   const rand = rng(hashSeed(seed));
@@ -89,10 +90,12 @@ export function showQuestion(q: Question, seed: string): ShownQuestion {
 
 // ─── Skill quizzes ─────────────────────────────────────────────────────────
 
+/** Skill ids that have at least one quiz question. */
 export function quizSkills(bank: Question[]): Set<string> {
   return new Set(bank.map((q) => q.skill));
 }
 
+/** True if the bank has questions for this skill. */
 export function hasQuiz(bank: Question[], skillId: string): boolean {
   return bank.some((q) => q.skill === skillId);
 }
@@ -105,12 +108,14 @@ export function pickQuestions(bank: Question[], skillId: string, seed: string, n
     .map((q) => showQuestion(q, seed));
 }
 
+/** Scores answers against the shown questions; passing scales PASS_SCORE to the quiz length. */
 export function gradeQuiz(questions: ShownQuestion[], answers: (number | null)[]): QuizGrade {
   const score = questions.filter((q, i) => answers[i] === q.answer).length;
   const total = questions.length;
   return { score, total, passed: total > 0 && score >= Math.ceil((PASS_SCORE / QUIZ_LENGTH) * total) };
 }
 
+/** How many times the student has taken this skill quiz today. */
 export function attemptsToday(state: AppState, skillId: string, today: string): number {
   return state.quizLog.filter((a) => a.skillId === skillId && a.date === today).length;
 }
@@ -178,10 +183,12 @@ export function dailyQuestion(targetRoleId: string | null, catalog: Catalog, ban
   return showQuestion(pick, `daily:${today}`);
 }
 
+/** True once today's daily question has been answered. */
 export function answeredToday(state: AppState, today: string): boolean {
   return state.dailyLog.some((d) => d.date === today);
 }
 
+/** Records today's daily answer once; later calls the same day change nothing. */
 export function answerDaily(state: AppState, today: string, correct: boolean): AppState {
   if (answeredToday(state, today)) return state;
   return { ...state, dailyLog: [...state.dailyLog, { date: today, correct }].slice(-DAILY_LOG_CAP) };

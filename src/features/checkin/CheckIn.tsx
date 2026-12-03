@@ -1,16 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../state/AppContext';
 import { catalog } from '../../data';
-import { buildWeek, EXAM_HOURS, swapTask, weekCompletion, type WeekProposal } from '../../core/planner';
+import { buildWeek, swapTask, weekCompletion, type WeekProposal } from '../../core/planner';
 import { acceptWeek, applyCheckIn } from '../../core/checkin';
 import { streakInfo } from '../../core/streaks';
 import { examInWeek } from '../../core/exams';
-import { formatShort } from '../../core/date';
 import type { AppState, TaskStatus, Week } from '../../core/types';
-import { Check, Flame, ShuffleSimple, X } from '../../ui/icons';
-import { CountUp } from '../../ui/effects';
-
-const SPARKS = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
+import { X } from '../../ui/icons';
+import { MarkStep } from './MarkStep';
+import { ReviewStep } from './ReviewStep';
 
 interface Props {
   open: boolean;
@@ -19,11 +17,10 @@ interface Props {
   onAccepted: (levelUps: string[]) => void;
 }
 
-const OPTIONS: { value: TaskStatus; label: string }[] = [
-  { value: 'done', label: 'Done' },
-  { value: 'partial', label: 'Partly' },
-  { value: 'missed', label: 'Missed' },
-];
+/** A task still marked "todo" starts as Missed, so the student only ticks what they did. */
+function initialStatus(status: TaskStatus): TaskStatus {
+  return status === 'done' || status === 'partial' ? status : 'missed';
+}
 
 /**
  * Accessible check-in dialog (native <dialog>: focus is trapped while open, Esc
@@ -56,7 +53,7 @@ export function CheckIn({ open, onClose, onAccepted }: Props) {
     if (open && !d.open) {
       returnTo.current = document.activeElement;
       const tasks = weekRef.current.tasks;
-      setStatuses(Object.fromEntries(tasks.map((t) => [t.id, t.status === 'done' ? 'done' : t.status === 'partial' ? 'partial' : 'missed'])));
+      setStatuses(Object.fromEntries(tasks.map((t) => [t.id, initialStatus(t.status)])));
       setStep('mark');
       setClosed(null);
       setProposal(null);
@@ -126,7 +123,7 @@ export function CheckIn({ open, onClose, onAccepted }: Props) {
     if (!closed || !proposal) return new Set<string>();
     return new Set(proposal.week.tasks.filter((t) => swapTask(closed, proposal.week, t.id, catalog, today) !== proposal.week).map((t) => t.id));
   }, [closed, proposal, today]);
-  const canSwap = (id: string) => swappable.has(id);
+  const canSwap = (id: string) => !swapped.has(id) && swappable.has(id);
 
   return (
     <dialog ref={ref} className="dialog" aria-labelledby="checkin-title">
@@ -141,126 +138,21 @@ export function CheckIn({ open, onClose, onAccepted }: Props) {
           </button>
         </div>
 
-        {step === 'mark' && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              review();
-            }}
-            style={{ display: 'grid', gap: 12 }}
-          >
-            <p className="muted">Be honest: the plan adapts either way, and missed work comes back smaller.</p>
-            {week.tasks.map((t) => (
-              <fieldset key={t.id} className="status-group">
-                <legend>
-                  {t.title} · {t.hours} h
-                </legend>
-                <div className="status-options">
-                  {OPTIONS.map((o) => (
-                    <label key={o.value} className="choice">
-                      <input
-                        type="radio"
-                        name={`status-${t.id}`}
-                        value={o.value}
-                        checked={statuses[t.id] === o.value}
-                        onChange={() => setStatuses({ ...statuses, [t.id]: o.value })}
-                      />
-                      <span className="choice__mark" aria-hidden="true">
-                        <Check size={11} weight="bold" />
-                      </span>
-                      {o.label}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            ))}
-            <p className="faint" aria-live="polite">
-              That's {Math.round(preview * 100)}% of this week's hours{preview >= 0.5 ? ', enough to keep your streak.' : '.'}
-            </p>
-            <div className="btn-row" style={{ justifyContent: 'flex-end' }}>
-              <button type="submit" className="btn btn--primary">
-                See next week
-              </button>
-            </div>
-          </form>
-        )}
+        {step === 'mark' && <MarkStep tasks={week.tasks} statuses={statuses} onChange={setStatuses} completion={preview} onSubmit={review} />}
 
         {step === 'review' && proposal && nextStreak && (
-          <>
-            <div className="celebrate" aria-live="polite">
-              {grew && (
-                <span className="sparks" aria-hidden="true">
-                  {SPARKS.map((a, i) => (
-                    <i key={a} style={{ ['--a' as string]: `${a}deg`, ['--r' as string]: `${60 + (i % 3) * 18}px` }} />
-                  ))}
-                </span>
-              )}
-              <span className={`flame${grew ? ' flame--burst' : ''}`} aria-hidden="true">
-                <Flame size={34} weight="fill" />
-              </span>
-              <span className="celebrate__num">
-                <CountUp value={nextStreak.current} from={grew ? nextStreak.current - 1 : nextStreak.current} />
-              </span>
-              <p className="muted">
-                {nextStreak.freezeUsedLastWeek
-                  ? 'Freeze used. Your streak is safe this week.'
-                  : nextStreak.current > 0
-                    ? `week${nextStreak.current === 1 ? '' : 's'} in a row`
-                    : 'Streak reset. This week is a fresh start.'}
-              </p>
-            </div>
-            <label className="choice exam-toggle">
-              <input type="checkbox" checked={exam} onChange={(e) => planExam(e.target.checked)} aria-describedby="exam-hint" />
-              <span className="choice__mark" aria-hidden="true">
-                <Check size={11} weight="bold" />
-              </span>
-              <span>
-                Exams next week
-                <span id="exam-hint" className="exam-toggle__hint">
-                  {examDate && <>Ticked for you: you have an exam on {formatShort(examDate)}. </>}
-                  Plan just one {EXAM_HOURS} h task. Your streak is paused, not broken, and your usual load comes back after.
-                </span>
-              </span>
-            </label>
-            <section aria-labelledby="changes-title">
-              <h3 id="changes-title">
-                What changed and why
-              </h3>
-              <ul className="changes" aria-live="polite">
-                {proposal.changes.map((c) => (
-                  <li key={c}>{c}</li>
-                ))}
-              </ul>
-            </section>
-            <section aria-labelledby="proposal-title">
-              <h3 id="proposal-title">
-                Week {proposal.week.index}, {proposal.week.tasks.reduce((n, t) => n + t.hours, 0)} of {proposal.week.capacity} h
-              </h3>
-              <ul className="proposal">
-                {proposal.week.tasks.map((t) => (
-                  <li key={t.id}>
-                    <span className="kind">{t.kind === 'learn' ? 'Learn' : t.kind === 'build' ? 'Build' : 'Apply'}</span>
-                    <span className="proposal__title">{t.title}</span>
-                    <span className="task__hours">{t.hours} h</span>
-                    {!swapped.has(t.id) && canSwap(t.id) && (
-                      <button type="button" className="btn btn--ghost btn--small" onClick={() => swap(t.id)}>
-                        <ShuffleSimple size={15} aria-hidden="true" /> Swap<span className="visually-hidden"> {t.title}</span>
-                      </button>
-                    )}
-                    <span className="proposal__reason">{t.reason}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-            <div className="btn-row" style={{ justifyContent: 'space-between' }}>
-              <button type="button" className="btn btn--ghost" onClick={() => setStep('mark')}>
-                Back
-              </button>
-              <button type="button" className="btn btn--primary" onClick={accept}>
-                Accept plan
-              </button>
-            </div>
-          </>
+          <ReviewStep
+            proposal={proposal}
+            streak={nextStreak}
+            grew={grew}
+            exam={exam}
+            examDate={examDate}
+            onExamChange={planExam}
+            canSwap={canSwap}
+            onSwap={swap}
+            onBack={() => setStep('mark')}
+            onAccept={accept}
+          />
         )}
       </div>
     </dialog>

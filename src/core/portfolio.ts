@@ -40,6 +40,7 @@ export interface Portfolio {
   tasksDone: number;
 }
 
+/** A shareable summary of the student's verified skills, projects and consistency; null before onboarding. */
 export function buildPortfolio(state: AppState, catalog: Catalog, today: string): Portfolio | null {
   const profile = state.profile;
   if (!profile) return null;

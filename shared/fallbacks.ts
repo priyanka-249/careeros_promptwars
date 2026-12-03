@@ -16,6 +16,7 @@ export interface CoachFacts {
   upcoming: string[];
 }
 
+/** The rule-based coach message used whenever the AI is unavailable. */
 export function fallbackCoach(facts: CoachFacts): string {
   const hi = facts.name ? `${facts.name}, ` : '';
   const change = facts.changes[0] ?? 'Your plan is ready.';

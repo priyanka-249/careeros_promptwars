@@ -18,6 +18,7 @@ export interface AppOptions {
   production?: boolean;
 }
 
+/** Builds the Express app: security headers, JSON limits, rate-limited AI routes, static client and a safe error handler. */
 export function createApp(opts: AppOptions): express.Express {
   const app = express();
   app.disable('x-powered-by');

@@ -32,7 +32,14 @@ export default defineConfig({
       exclude: ['src/main.tsx', 'server/index.ts', 'src/three/Constellation.tsx', 'src/**/*.json'],
       reporter: ['text', 'text-summary'],
       // CI fails if coverage drops below these floors.
-      thresholds: { statements: 85, branches: 75, functions: 85, lines: 88, 'src/core/**': { statements: 95, branches: 85 } },
+      thresholds: {
+        statements: 93,
+        branches: 82,
+        functions: 92,
+        lines: 95,
+        'src/core/**': { statements: 97, branches: 86 },
+        'server/**': { statements: 97, branches: 88 },
+      },
     },
   },
 });

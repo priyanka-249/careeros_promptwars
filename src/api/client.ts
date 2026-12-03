@@ -34,10 +34,12 @@ async function post(path: string, body: unknown): Promise<AiText | null> {
   }
 }
 
+/** Asks the server why an item fits; resolves to the local fallback on any failure. */
 export async function explain(req: ExplainRequest): Promise<AiText> {
   return (await post('/api/explain', req)) ?? { text: fallbackExplain(req.reasons, req.item.title), source: 'fallback' };
 }
 
+/** Asks the server for this week's coach message; resolves to the local fallback on any failure. */
 export async function coach(req: CoachRequest): Promise<AiText> {
   return (await post('/api/coach', req)) ?? { text: fallbackCoach(req), source: 'fallback' };
 }

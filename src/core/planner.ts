@@ -1,14 +1,15 @@
 // §7.4 Weekly plan. Check-in and adaptation live in checkin.ts.
 // buildWeek returns a PROPOSAL; nothing is saved until the UI calls acceptWeek (checkin.ts).
 
-import type { AppState, Catalog, Profile, Role, Task, TaskStatus, Week } from './types';
-import { skillGap, type GapItem } from './gap';
-import { rankOpportunities, THIS_MONTH_DAYS, type RankedOpp } from './opportunities';
-import { findProject, findRole, skillName } from './lookup';
+import type { AppState, Catalog, Profile, Role, Task, Week } from './types';
+import { skillGap } from './gap';
+import { THIS_MONTH_DAYS } from './opportunities';
+import { skillName } from './lookup';
+import { applyTask, buildTask, effectiveStatus, hoursLabel, learnTask, makeCtx, plural, shrink, stillValid, taskId, type Ctx } from './tasks';
+
+export { appliedOpportunities } from './tasks';
 
 const MIN_CAPACITY = 2;
-const MAX_LEARN_HOURS = 3;
-const APPLY_HOURS = 1;
 const LOAD_MIN = 0.5;
 const LOAD_MAX = 1.2;
 /** An exam week plans a single task of at most this many hours. */
@@ -25,6 +26,7 @@ export interface WeekProposal {
   changes: string[];
 }
 
+/** Hours to plan this week: the student's own hours scaled by the adaptive load factor. */
 export function capacityFor(profile: Profile, loadFactor: number): number {
   return Math.max(MIN_CAPACITY, Math.round(profile.hoursPerWeek * loadFactor));
 }
@@ -37,6 +39,7 @@ export function weekCompletion(tasks: Task[]): number {
   return Math.round((done / planned) * 100) / 100;
 }
 
+/** Adapts the load: +10% after a strong week (≥80%), −25% after a weak one (<50%), clamped. */
 export function nextLoadFactor(loadFactor: number, completion: number): number {
   let next = loadFactor;
   if (completion >= 0.8) next += 0.1;
@@ -72,246 +75,118 @@ function compareKeys(a: number[], b: number[]): number {
   return 0;
 }
 
-// ─── Task factories ────────────────────────────────────────────────────────
-
-interface Ctx {
-  state: AppState;
-  profile: Profile;
-  role: Role;
-  catalog: Catalog;
-  today: string;
-  index: number;
-  gap: GapItem[];
-  ranked: RankedOpp[];
-  applied: Set<string>;
-}
-
-function makeCtx(state: AppState, catalog: Catalog, today: string, index: number): Ctx {
-  const profile = state.profile;
-  const role = findRole(catalog, state.targetRoleId);
-  if (!profile || !role) throw new Error('A profile and target role are needed to plan a week.');
-  return {
-    state,
-    profile,
-    role,
-    catalog,
-    today,
-    index,
-    gap: skillGap(profile, role, catalog.skills),
-    ranked: rankOpportunities(profile, catalog.opportunities, today),
-    applied: appliedOpportunities(state.weeks),
-  };
-}
-
-/** Opportunities the student already applied to in an earlier week. */
-export function appliedOpportunities(weeks: Week[]): Set<string> {
-  const ids = new Set<string>();
-  for (const w of weeks) for (const t of w.tasks) if (t.kind === 'apply' && t.status === 'done') ids.add(t.refId);
-  return ids;
-}
-
-function taskId(index: number, kind: string, refId: string): string {
-  return `w${index}-${kind}-${refId}`;
-}
-
-function learnTask(ctx: Ctx, item: GapItem, reason: string): Task {
-  return {
-    id: taskId(ctx.index, 'learn', item.skillId),
-    kind: 'learn',
-    refId: item.skillId,
-    title: `Learn ${skillName(ctx.catalog, item.skillId)}`,
-    hours: Math.min(item.hours, MAX_LEARN_HOURS),
-    status: 'todo',
-    carriedOver: 0,
-    reason,
-  };
-}
-
-function buildTask(ctx: Ctx): Task | null {
-  const project = findProject(ctx.catalog, ctx.state.activeProjectId);
-  const milestone = project?.milestones[ctx.state.nextMilestone];
-  if (!project || !milestone) return null;
-  const refId = `${project.id}#${ctx.state.nextMilestone}`;
-  return {
-    id: taskId(ctx.index, 'build', refId),
-    kind: 'build',
-    refId,
-    title: `Build: ${milestone.title}`,
-    hours: milestone.hours,
-    status: 'todo',
-    carriedOver: 0,
-    reason: `Next step in your project, ${project.title}`,
-  };
-}
-
-function applyReason(ctx: Ctx, r: RankedOpp): string {
-  const when = r.daysLeft === 0 ? 'Closes today' : r.oneOff ? `Closes in ${plural(r.daysLeft, 'day')}` : `Next round in ${plural(r.daysLeft, 'day')}`;
-  if (r.status === 'eligible') return `${when} and you're eligible`;
-  return `${when}; a stretch, as you haven't started ${r.missing.map((s) => skillName(ctx.catalog, s)).join(', ')}`;
-}
-
-function applyTask(ctx: Ctx, r: RankedOpp): Task {
-  return {
-    id: taskId(ctx.index, 'apply', r.opp.id),
-    kind: 'apply',
-    refId: r.opp.id,
-    title: `Apply: ${r.opp.title}`,
-    hours: APPLY_HOURS,
-    status: 'todo',
-    carriedOver: 0,
-    reason: applyReason(ctx, r),
-  };
-}
-
-function plural(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? '' : 's'}`;
-}
-
-function hoursLabel(h: number): string {
-  return `${h} h`;
-}
-
-/** Is a carried task still worth doing? */
-function stillValid(ctx: Ctx, t: Task): boolean {
-  if (t.kind === 'learn') return ctx.gap.some((g) => g.skillId === t.refId);
-  if (t.kind === 'build') return t.refId === `${ctx.state.activeProjectId}#${ctx.state.nextMilestone}`;
-  return ctx.ranked.some((r) => r.opp.id === t.refId) && !ctx.applied.has(t.refId);
-}
-
-function shrink(ctx: Ctx, t: Task): Task {
-  const hours = Math.max(1, t.hours / 2);
-  let title = t.title;
-  if (t.kind === 'learn') title = `Learn ${skillName(ctx.catalog, t.refId)} (smaller step)`;
-  if (t.kind === 'build') title = `${t.title.replace(/ \(first half\)$/, '')} (first half)`;
-  return {
-    ...t,
-    id: taskId(ctx.index, t.kind, t.refId),
-    title,
-    hours,
-    status: 'todo',
-    carriedOver: t.carriedOver + 1,
-    reason: "Made smaller so it's doable",
-  };
-}
-
-/** Last week's tasks as the planner sees them: a week never checked in counts as all missed. */
-function effectiveStatus(week: Week, t: Task): TaskStatus {
-  if (week.checkedIn) return t.status;
-  return t.status === 'done' ? 'done' : 'missed';
-}
-
 // ─── buildWeek ─────────────────────────────────────────────────────────────
 
+/** A week being filled: tracks what is planned and how many hours are left. */
+class WeekDraft {
+  readonly tasks: Task[] = [];
+  readonly changes: string[] = [];
+  readonly skills = new Set<string>();
+  readonly opps = new Set<string>();
+  hasBuild = false;
+  constructor(private remaining: number) {}
+
+  fits(t: Task): boolean {
+    return t.hours <= this.remaining + 1e-9;
+  }
+
+  add(t: Task): void {
+    this.tasks.push(t);
+    this.remaining -= t.hours;
+    if (t.kind === 'learn') this.skills.add(t.refId);
+    if (t.kind === 'apply') this.opps.add(t.refId);
+    if (t.kind === 'build') this.hasBuild = true;
+  }
+
+  /** Adds `t` if it fits; otherwise records why it waits (when a message is given). */
+  tryAdd(t: Task, ifNot?: string): boolean {
+    if (this.fits(t)) {
+      this.add(t);
+      return true;
+    }
+    if (ifNot) this.changes.push(ifNot);
+    return false;
+  }
+}
+
+/** One sentence on how last week went and what that did to this week's hours. */
+export function loadMessage(prev: Week | undefined, capacity: number): string {
+  if (!prev) return `Your first week: ${hoursLabel(capacity)}, mixing learning and building.`;
+  if (prev.exam) return `Exams are over, so you're back to ${hoursLabel(capacity)}.`;
+  if (!prev.checkedIn) return `You didn't check in last week, so its open tasks count as missed and this week is ${hoursLabel(capacity)}.`;
+  const done = prev.tasks.filter((t) => t.status === 'done').length;
+  let load = `so the load stays at ${hoursLabel(capacity)}`;
+  if (capacity > prev.capacity) load = `so I raised this week to ${hoursLabel(capacity)}`;
+  else if (capacity < prev.capacity) load = `so I made this week lighter: ${hoursLabel(capacity)}`;
+  return `You finished ${done} of ${prev.tasks.length} tasks (${Math.round(prev.completion * 100)}%), ${load}.`;
+}
+
+/** Steps 1–2: unfinished tasks carry over first; anything carried twice gets smaller. */
+function carryOver(ctx: Ctx, prev: Week | undefined, draft: WeekDraft): void {
+  for (const t of prev?.tasks ?? []) {
+    const status = effectiveStatus(prev as Week, t);
+    if ((status !== 'missed' && status !== 'partial') || !stillValid(ctx, t)) continue;
+    const next: Task =
+      t.carriedOver === 0 ? { ...t, id: taskId(ctx.index, t.kind, t.refId), status: 'todo', carriedOver: 1, reason: 'Carried over from last week' } : shrink(ctx, t);
+    if (!draft.tryAdd(next, `${t.title} is paused, as it doesn't fit this week.`)) continue;
+    draft.changes.push(next.carriedOver === 1 ? `${t.title} carries over from last week.` : `${next.title} is now ${hoursLabel(next.hours)}, small enough to finish.`);
+  }
+}
+
+/** Step 3.i: a one-off deadline within 7 days goes first. Returns the task added, if any. */
+function addUrgentApply(ctx: Ctx, draft: WeekDraft): Task | null {
+  const urgent = ctx.ranked.find((r) => r.urgency === 'closing-soon' && !draft.opps.has(r.opp.id) && !ctx.applied.has(r.opp.id));
+  if (!urgent) return null;
+  const t = applyTask(ctx, urgent);
+  if (!draft.tryAdd(t)) return null;
+  draft.changes.push(`${urgent.opp.title} closes in ${plural(urgent.daysLeft, 'day')}, so it goes first.`);
+  return t;
+}
+
+/** Steps 3.ii–3.iv: learn the top ready gap skill, build the next milestone, then learn the next skill. */
+function addLearnAndBuild(ctx: Ctx, draft: WeekDraft): void {
+  const ready = ctx.gap.filter((g) => g.ready && !draft.skills.has(g.skillId));
+  const [first, second] = ready;
+  if (first) {
+    const reason = first === ctx.gap[0] ? `Biggest gap for ${ctx.role.title}` : `Next ready skill for ${ctx.role.title}`;
+    const t = learnTask(ctx, first, reason);
+    draft.tryAdd(t, `${skillName(ctx.catalog, first.skillId)} (${hoursLabel(t.hours)}) didn't fit, so it waits.`);
+  }
+  const build = draft.hasBuild ? null : buildTask(ctx);
+  if (build) draft.tryAdd(build, `${build.title} (${hoursLabel(build.hours)}) didn't fit, so it waits.`);
+  if (second && !draft.skills.has(second.skillId)) {
+    const t = learnTask(ctx, second, `Next ready skill for ${ctx.role.title}`);
+    draft.tryAdd(t, `${skillName(ctx.catalog, second.skillId)} (${hoursLabel(t.hours)}) didn't fit, so it waits for next week.`);
+  }
+}
+
+/** Step 3.v: a non-urgent application this month, if the week has none yet. */
+function addMonthlyApply(ctx: Ctx, draft: WeekDraft): void {
+  if (draft.tasks.some((t) => t.kind === 'apply')) return;
+  const r = ctx.ranked.find((x) => x.daysLeft <= THIS_MONTH_DAYS && !draft.opps.has(x.opp.id) && !ctx.applied.has(x.opp.id));
+  if (r) draft.tryAdd(applyTask(ctx, r));
+}
+
+/**
+ * Proposes next week's plan (§7.4) in priority order: carry-overs, an urgent deadline, the top
+ * gap skill, the project milestone, a second skill, then an application. Every change is explained.
+ */
 export function buildWeek(state: AppState, catalog: Catalog, today: string, options: PlanOptions = {}): WeekProposal {
   const prev = state.weeks[state.weeks.length - 1];
   const index = prev ? prev.index + 1 : 1;
   const ctx = makeCtx(state, catalog, today, index);
   const capacity = capacityFor(ctx.profile, state.loadFactor);
+  const draft = new WeekDraft(capacity);
 
-  const tasks: Task[] = [];
-  const changes: string[] = [];
-  const usedSkills = new Set<string>();
-  const usedOpps = new Set<string>();
-  let usedBuild = false;
-  let remaining = capacity;
+  draft.changes.push(loadMessage(prev, capacity));
+  carryOver(ctx, prev, draft);
+  const urgentTask = addUrgentApply(ctx, draft);
+  addLearnAndBuild(ctx, draft);
+  addMonthlyApply(ctx, draft);
 
-  const fits = (t: Task) => t.hours <= remaining + 1e-9;
-  const add = (t: Task) => {
-    tasks.push(t);
-    remaining -= t.hours;
-    if (t.kind === 'learn') usedSkills.add(t.refId);
-    if (t.kind === 'apply') usedOpps.add(t.refId);
-    if (t.kind === 'build') usedBuild = true;
-  };
-
-  // How last week went, and what that did to the load.
-  if (!prev) {
-    changes.push(`Your first week: ${hoursLabel(capacity)}, mixing learning and building.`);
-  } else if (prev.exam) {
-    changes.push(`Exams are over, so you're back to ${hoursLabel(capacity)}.`);
-  } else if (prev.checkedIn) {
-    const done = prev.tasks.filter((t) => t.status === 'done').length;
-    const load =
-      capacity > prev.capacity
-        ? `so I raised this week to ${hoursLabel(capacity)}`
-        : capacity < prev.capacity
-          ? `so I made this week lighter: ${hoursLabel(capacity)}`
-          : `so the load stays at ${hoursLabel(capacity)}`;
-    changes.push(`You finished ${done} of ${prev.tasks.length} tasks (${Math.round(prev.completion * 100)}%), ${load}.`);
-  } else {
-    changes.push(`You didn't check in last week, so its open tasks count as missed and this week is ${hoursLabel(capacity)}.`);
-  }
-
-  // 1–2. Carry-overs first; anything carried twice gets smaller.
-  for (const t of prev?.tasks ?? []) {
-    const status = effectiveStatus(prev as Week, t);
-    if (status !== 'missed' && status !== 'partial') continue;
-    if (!stillValid(ctx, t)) continue;
-    const next: Task =
-      t.carriedOver === 0
-        ? { ...t, id: taskId(index, t.kind, t.refId), status: 'todo', carriedOver: 1, reason: 'Carried over from last week' }
-        : shrink(ctx, t);
-    if (!fits(next)) {
-      changes.push(`${t.title} is paused, as it doesn't fit this week.`);
-      continue;
-    }
-    add(next);
-    changes.push(
-      next.carriedOver === 1 ? `${t.title} carries over from last week.` : `${next.title} is now ${hoursLabel(next.hours)}, small enough to finish.`,
-    );
-  }
-
-  // 3.i Urgent apply: one-off deadlines within 7 days only.
-  let urgentTask: Task | null = null;
-  const urgent = ctx.ranked.find((r) => r.urgency === 'closing-soon' && !usedOpps.has(r.opp.id) && !ctx.applied.has(r.opp.id));
-  if (urgent) {
-    const t = applyTask(ctx, urgent);
-    if (fits(t)) {
-      add(t);
-      urgentTask = t;
-      changes.push(`${urgent.opp.title} closes in ${plural(urgent.daysLeft, 'day')}, so it goes first.`);
-    }
-  }
-
-  // 3.ii Learn #1: the top ready gap item.
-  const ready = ctx.gap.filter((g) => g.ready && !usedSkills.has(g.skillId));
-  const first = ready[0];
-  if (first) {
-    const t = learnTask(ctx, first, first === ctx.gap[0] ? `Biggest gap for ${ctx.role.title}` : `Next ready skill for ${ctx.role.title}`);
-    if (fits(t)) add(t);
-    else changes.push(`${skillName(catalog, first.skillId)} (${hoursLabel(t.hours)}) didn't fit, so it waits.`);
-  }
-
-  // 3.iii Build: the next unfinished milestone of the active project.
-  if (!usedBuild) {
-    const t = buildTask(ctx);
-    if (t) {
-      if (fits(t)) add(t);
-      else changes.push(`${t.title} (${hoursLabel(t.hours)}) didn't fit, so it waits.`);
-    }
-  }
-
-  // 3.iv Learn #2: the next ready gap item.
-  const second = ready[1];
-  if (second && !usedSkills.has(second.skillId)) {
-    const t = learnTask(ctx, second, `Next ready skill for ${ctx.role.title}`);
-    if (fits(t)) add(t);
-    else changes.push(`${skillName(catalog, second.skillId)} (${hoursLabel(t.hours)}) didn't fit, so it waits for next week.`);
-  }
-
-  // 3.v Non-urgent apply, if the week has no apply task yet.
-  if (!tasks.some((t) => t.kind === 'apply')) {
-    const r = ctx.ranked.find((x) => x.daysLeft <= THIS_MONTH_DAYS && !usedOpps.has(x.opp.id) && !ctx.applied.has(x.opp.id));
-    if (r) {
-      const t = applyTask(ctx, r);
-      if (fits(t)) add(t);
-    }
-  }
-
-  if (options.exam) return examWeek(index, today, urgentTask ?? tasks[0] ?? null, tasks.length);
-
-  const week: Week = { index, start: today, tasks, checkedIn: false, completion: 0, capacity };
-  return { week, changes };
+  if (options.exam) return examWeek(index, today, urgentTask ?? draft.tasks[0] ?? null, draft.tasks.length);
+  const week: Week = { index, start: today, tasks: draft.tasks, checkedIn: false, completion: 0, capacity };
+  return { week, changes: draft.changes };
 }
 
 /**

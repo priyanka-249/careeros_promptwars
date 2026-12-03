@@ -36,6 +36,7 @@ export const READINESS_WEIGHTS: Record<ReadinessPartId, number> = {
 const STREAK_TARGET = 4;
 const APPLY_TARGET = 2;
 
+/** A 0–100 job-readiness score for the target role, broken into weighted parts, each with a hint and a link to improve it. */
 export function readiness(state: AppState, catalog: Catalog, bank: Question[], today: string): Readiness {
   const role = findRole(catalog, state.targetRoleId);
   const profile = state.profile;
